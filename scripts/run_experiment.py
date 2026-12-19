@@ -12,7 +12,6 @@ worker logs, packet logs (CSV), metrics (CSV), run_info.txt and, when tcpdump
 is available and we are root, capture.pcap. One row per run is added to
 results/<scenario>/summary.csv, and summary_stats.csv holds min/median/max.
 """
-
 import argparse
 import csv
 import os
