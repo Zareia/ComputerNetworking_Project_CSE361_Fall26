@@ -1,0 +1,5 @@
+17:06:16 scenario=baseline run=2 seed=2 tasks=1000 workers=4 compute_ms=5
+17:06:17 tcpdump capturing on lo -> capture.pcap
+17:06:18 server and 4 workers started
+17:06:20 server exit code 0, worker exit codes {1: 0, 2: 0, 3: 0, 4: 0}
+17:06:20 result: PASS (all acceptance checks passed)

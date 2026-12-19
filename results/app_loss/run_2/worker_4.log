@@ -1,0 +1,13 @@
+Worker 4: WORKER_JOIN sent (try 1)
+TASK_DISPATCH received before JOIN_ACK. Registration successful!
+SHUTDOWN received
+worker_id: 4
+tasks_computed: 285
+worker_idle_time_ms: 4732.6
+compute_time_ms: 1518.6
+result_retransmissions: 42
+results_given_up: 0
+duplicate_dispatches: 19
+stale_acks_ignored: 0
+malformed_packets: 0
+exit_reason: shutdown

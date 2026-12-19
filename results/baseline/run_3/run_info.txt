@@ -1,0 +1,4 @@
+17:06:20 scenario=baseline run=3 seed=3 tasks=1000 workers=4 compute_ms=5
+17:06:21 server and 4 workers started
+17:06:23 server exit code 0, worker exit codes {1: 0, 2: 0, 3: 0, 4: 0}
+17:06:23 result: PASS (all acceptance checks passed)

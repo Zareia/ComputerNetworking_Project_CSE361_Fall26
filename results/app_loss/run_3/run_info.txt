@@ -1,0 +1,4 @@
+17:09:43 scenario=app_loss run=3 seed=3 tasks=1000 workers=4 compute_ms=5
+17:09:43 server and 4 workers started
+17:09:51 server exit code 0, worker exit codes {1: 0, 2: 0, 3: 0, 4: 0}
+17:09:51 result: PASS (all acceptance checks passed)

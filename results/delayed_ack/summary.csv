@@ -1,0 +1,6 @@
+run,seed,status,reason,tasks_total,tasks_completed,total_completion_time_ms,reassigned_task_count,duplicate_results_dropped,dispatch_retransmissions,wrong_results,workers_timed_out,malformed_packets,final_rto_ms,worker_idle_time_ms_mean,tasks_executed_by_workers,result_retransmissions,results_given_up,duplicate_dispatches,stale_acks_ignored,pcap
+1,1,PASS,all acceptance checks passed,1000,1000,19661.7,0,0,0,0,0,0,200.0,18332.9,1000,0,0,0,0,capture.pcap
+2,2,PASS,all acceptance checks passed,1000,1000,19670.5,0,0,0,0,0,0,200.0,18313.2,1000,0,0,0,0,capture.pcap
+3,3,PASS,all acceptance checks passed,1000,1000,19681.0,0,0,0,0,0,0,200.0,18335.7,1000,0,0,0,0,
+4,4,PASS,all acceptance checks passed,1000,1000,19680.4,0,0,0,0,0,0,200.0,18329.2,1000,0,0,0,0,
+5,5,PASS,all acceptance checks passed,1000,1000,19657.8,0,0,0,0,0,0,200.0,18326.1,1000,0,0,0,0,

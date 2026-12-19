@@ -1,0 +1,8 @@
+metric,min,median,max,runs
+total_completion_time_ms,6252.9,6945.1,7285.0,5
+reassigned_task_count,0.0,0.0,0.0,5
+duplicate_results_dropped,95.0,107.0,116.0,5
+worker_idle_time_ms_mean,4940.1,5627.5,5981.1,5
+dispatch_retransmissions,203.0,220.0,246.0,5
+result_retransmissions,113.0,133.0,138.0,5
+tasks_executed_by_workers,1000.0,1000.0,1000.0,5

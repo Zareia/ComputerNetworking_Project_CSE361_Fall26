@@ -6,9 +6,9 @@ RJDAP is a UDP-based protocol that distributes stateless compute tasks from a ce
 **Command Hub** (server) to a pool of **worker nodes** (clients), guaranteeing each task
 result is counted **exactly once** even when packets are lost or delayed.
 
-> **Status:** Phase 1 prototype. A worker registers, receives one task, returns the result
-> and gets an ACK. Heartbeats, retransmission, task reassignment and duplicate counting
-> are Phase 2 work.
+> **Status:** Phase 2. Heartbeats, a 1,000-task queue, timeout-based reassignment,
+> result retransmission, duplicate suppression and fragmentation are implemented.
+> All four required scenarios pass 5/5 runs, with pcaps (see [Test status](#test-status)).
 
 ## Team
 
@@ -24,116 +24,190 @@ Demo video links are in [README.txt](README.txt) (required by the LMS submission
 
 | Item | Value |
 |------|-------|
-| Transport | UDP only |
+| Transport | UDP only, server port 5000 |
 | Header fields (required) | `Task_ID`, `Worker_ID`, `Attempt_Num`, `Payload_Checksum` |
-| Message types | `WORKER_JOIN`, `JOIN_ACK`, `HEARTBEAT`, `TASK_DISPATCH`, `TASK_RESULT`, `ACK_RESULT` |
-| Max payload per packet | 512 bytes |
-| Worker pool | ≥ 4 clients |
-| Task queue | ≥ 1,000 tasks |
-| Reassignment timeout | server-defined (e.g. 200 ms) |
+| Message types | `WORKER_JOIN`, `JOIN_ACK`, `HEARTBEAT`, `TASK_DISPATCH`, `TASK_RESULT`, `ACK_RESULT`, `SHUTDOWN` |
+| Max payload per packet | 512 bytes (task data larger than that is fragmented) |
+| Worker pool / task queue | 4 workers, 1,000 tasks |
+| Heartbeat / worker timeout | every 100 ms / 0.5 s of silence → tasks reassigned |
+| Task re-send timeout | adaptive RTO = srtt + 4·rttvar, between 200 ms and 2 s |
+| Result retransmission | 300 ms, doubling, at most 5 retries |
 
 ### Header (16 bytes, `struct` format `!BBIHHHI`)
 
 | Offset | Field | Size | Description |
 |--------|-------|------|-------------|
 | 0 | `Version` | 1 B | protocol version (1) |
-| 1 | `Msg_Type` | 1 B | 0 = WORKER_JOIN, 1 = JOIN_ACK, 2 = HEARTBEAT, 3 = TASK_DISPATCH, 4 = TASK_RESULT, 5 = ACK_RESULT |
+| 1 | `Msg_Type` | 1 B | 0 = WORKER_JOIN, 1 = JOIN_ACK, 2 = HEARTBEAT, 3 = TASK_DISPATCH, 4 = TASK_RESULT, 5 = ACK_RESULT, 6 = SHUTDOWN |
 | 2 | `Task_ID` | 4 B | task identifier (0 when not task-related) |
 | 6 | `Worker_ID` | 2 B | worker identifier (1–65535) |
-| 8 | `Attempt_Num` | 2 B | dispatch/retransmission attempt |
+| 8 | `Attempt_Num` | 2 B | how many times the server has sent this task |
 | 10 | `Payload_Length` | 2 B | payload size in bytes (≤ 512) |
 | 12 | `Payload_Checksum` | 4 B | CRC32 of the payload |
 
+`TASK_DISPATCH` payloads start with a 2-byte fragment prefix (index, count).
 Full specification: [docs/rfc/mini_rfc.md](docs/rfc/mini_rfc.md)
 
 ## Repository layout
 
 ```
-src/rjdap/         protocol.py (header/encode/decode), server.py, worker.py, logger.py,
-                   test_protocol.py (encode/decode round-trip test)
-scripts/           run_baseline.sh, run_experiments.sh, capture_pcap.sh
-scripts/netem/     apply.sh / clear.sh — add and remove tc netem impairments
-experiments/       scenario configs (seeds, task counts, netem profiles)
-results/           raw outputs: csv/, pcap/, logs/, plots/  (one folder per run: <timestamp>_seed<N>)
-analysis/          plot_results.py — reproduces the report plots from the CSVs
-docs/              proposal, Mini-RFC, technical report, slides, diagrams
+src/rjdap/              protocol.py (header, encode/decode, fragmentation)
+                        server.py, worker.py, logger.py (CSV packet logs + metrics)
+                        test_protocol.py (encode/decode round-trip test)
+scripts/run_experiment.py   runs one scenario N times and collects all evidence
+scripts/run_baseline.sh     baseline scenario (5 runs)
+scripts/run_experiments.sh  every scenario (5 runs each, needs sudo)
+scripts/netem/              apply.sh / clear.sh — add and remove tc netem impairments
+scripts/capture_pcap.sh     manual tcpdump capture
+results/<scenario>/         evidence per scenario (see "Where the results are")
+analysis/decode_pcap.py     prints RJDAP headers from a pcap (plots come in Phase 3)
+docs/                       proposal, Mini-RFC, report, slides, diagrams
 ```
 
-## Requirements
+## 1. Install (WSL2 Ubuntu)
 
-- Python 3 (protocol code uses the standard library only)
-- Linux or WSL2 for the netem experiments: `iproute2` (`tc`), `tcpdump`
-- Plotting: `pip install -r requirements.txt`
+Only the Python standard library is used. You need Python 3, `tc` (package `iproute2`)
+and `tcpdump`:
 
-## Running
+```bash
+sudo apt update
+sudo apt install -y python3 iproute2 tcpdump
+```
 
-The server listens on `127.0.0.1:5000`. Run each command in its own terminal, from
-`src/rjdap/` (the modules import `protocol` directly).
+Open the project folder in WSL. Windows drives are under `/mnt/c`:
 
-**Linux / WSL2**
+```bash
+cd /mnt/c/Users/<you>/Documents/ASUENG/Fall26/compnet/ComputerNetworking_Project_CSE361_Fall26
+```
+
+## 2. Run it by hand (5 terminals)
 
 ```bash
 cd src/rjdap
-python3 server.py
-python3 worker.py 1      # start more workers with IDs 2, 3, 4
-python3 test_protocol.py # header encode/decode test
+python3 server.py --tasks 1000            # terminal 1: waits for 4 workers
+python3 worker.py 1                       # terminal 2
+python3 worker.py 2                       # terminal 3
+python3 worker.py 3                       # terminal 4
+python3 worker.py 4                       # terminal 5
 ```
 
-**Windows (PowerShell)**
+The server starts dispatching once 4 workers have joined. It prints the metrics when
+all tasks are done, then sends `SHUTDOWN`, and the workers exit. Logs go to the current
+folder unless you pass `--out <folder>`.
 
-```powershell
-cd src\rjdap
-python server.py
-python worker.py 1
-python test_protocol.py
-```
+To see a crash by hand, press `Ctrl+C` in worker 1's terminal while it runs. The server
+prints `Worker 1 timed out ... reassigning N task(s)` and finishes with workers 2–4.
 
-**Automated runs (planned — scripts are still stubs)**
+Useful options: `server.py --tasks N --min-workers N --seed N`, and
+`worker.py <id> --compute-ms 5`. Both take `--drop-rate 0.1`, which emulates 10% loss
+inside the program and is for testing only.
+
+Quick protocol test: `python3 test_protocol.py`
+
+## 3. Run the test scenarios (automated)
+
+From the repository root:
 
 ```bash
-./scripts/run_baseline.sh          # baseline scenario only
-sudo ./scripts/run_experiments.sh  # all scenarios, 5 repeats each (REPEATS=N to change)
+python3 scripts/run_experiment.py baseline          # 5 runs, no root needed
+python3 scripts/run_experiment.py worker_crash      # kills worker 1 after 0.8 s
+python3 scripts/run_experiment.py app_loss          # 10% loss emulated in the programs
+sudo python3 scripts/run_experiment.py severe_loss  # tc netem loss 10%
+sudo python3 scripts/run_experiment.py delayed_ack  # tc netem delay 150ms, server → workers
+sudo ./scripts/run_experiments.sh                   # everything above
 ```
 
-## Test scenarios
+Options: `--runs 5 --tasks 1000 --seed 1 --iface lo --pcap-runs 2`. When the script
+runs as root and `tcpdump` is installed, it captures a pcap for the first 2 runs. It
+always removes netem when it finishes, even after an error.
 
-| Scenario | Impairment | Acceptance criteria |
-|----------|------------|---------------------|
-| Baseline (LAN) | none | 1,000 tasks completed, zero duplicate executions |
-| Worker Crash | hard-kill client 1 mid-run (`kill -9`) | server detects timeout, reassigns to clients 2/3/4, 100% complete |
-| Severe Loss | `netem loss 10%` | duplicate suppression triggers, no result counted twice |
-| Delayed ACKs | `netem delay 150ms` on server outbound only | workers handle late ACKs without crashing or retransmitting forever |
+Each run prints `PASS` or `FAIL` from automatic acceptance checks:
 
-netem commands (`lo` = loopback; replace with your interface for multi-host runs):
+| Scenario | Impairment | Acceptance criteria checked |
+|----------|------------|-----------------------------|
+| baseline | none | 1000/1000 tasks, 0 wrong results, exactly 1000 executions, clean exit |
+| worker_crash | `SIGKILL` worker 1 during execution | worker timed out, ≥1 task reassigned, 1000/1000 tasks, workers 2–4 exit cleanly |
+| severe_loss | `netem loss 10%` | 1000/1000 tasks, duplicate suppression triggered, 0 wrong results |
+| delayed_ack | `netem delay 150ms` on server outbound | 1000/1000 tasks, workers exit cleanly (bounded retries) |
+| app_loss | `--drop-rate 0.1` (no root) | same as severe_loss |
+
+## 4. netem by hand
+
+All processes run on one machine and talk over loopback, so the interface is **`lo`**.
+To run across machines, use the interface that carries the traffic. List the
+interfaces with `ip -br link`; in WSL2 the external one is usually `eth0`.
 
 ```bash
 # Severe Loss
 sudo tc qdisc add dev lo root netem loss 10%
 
-# Delayed ACKs — delay only packets sent FROM the server (UDP source port 5000)
+# Delayed ACKs: delay only packets sent FROM the server (UDP source port 5000)
 sudo tc qdisc add dev lo root handle 1: prio
 sudo tc qdisc add dev lo parent 1:3 handle 30: netem delay 150ms
-sudo tc filter add dev lo parent 1:0 protocol ip u32 match ip sport 5000 0xffff flowid 1:3
+sudo tc filter add dev lo parent 1:0 protocol ip u32 match ip protocol 17 0xff match ip sport 5000 0xffff flowid 1:3
 
-# Remove any impairment
+# Check / remove
+tc qdisc show dev lo
 sudo tc qdisc del dev lo root
 ```
 
-The same commands are wrapped in `scripts/netem/apply.sh <iface> loss10|delay150` and
+The same commands are in `scripts/netem/apply.sh <iface> loss10|delay150` and
 `scripts/netem/clear.sh <iface>`.
+
+## 5. Where the results are
+
+```
+results/<scenario>/summary.csv          one row per run: PASS/FAIL + all metrics
+results/<scenario>/summary_stats.csv    min / median / max over the runs
+results/<scenario>/run_N/
+    run_info.txt                        what was done, when, exit codes, result
+    server.log, worker_<id>.log         console output
+    server_packets.csv                  every packet sent/received (timestamp, type, task, attempt…)
+    worker_<id>_packets.csv
+    server_metrics.csv                  total_completion_time_ms, reassigned_task_count, duplicate_results_dropped, …
+    worker_<id>_metrics.csv             worker_idle_time_ms, result_retransmissions, …
+    capture.pcap                        (runs 1–2, when run as root with tcpdump)
+```
+
+Open a pcap with Wireshark using the filter `udp.port == 5000`.
 
 ## Metrics
 
-| Metric | Description |
-|--------|-------------|
-| `total_completion_time` | wall-clock time to finish the 1,000-task queue |
-| `reassigned_task_count` | tasks re-dispatched after a worker timeout |
-| `duplicate_results_dropped` | retransmitted results ignored by the server |
-| `worker_idle_time_ms` | time workers spend waiting vs. computing |
+| Metric | Where | Description |
+|--------|-------|-------------|
+| `total_completion_time_ms` | server | first dispatch → last result accepted |
+| `reassigned_task_count` | server | tasks taken from a timed-out worker and re-queued |
+| `duplicate_results_dropped` | server | results that arrived again and were re-ACKed, not counted |
+| `worker_idle_time_ms` | worker | time after registering not spent computing |
+| `dispatch_retransmissions` | server | tasks re-sent because no result arrived within RTO |
+| `result_retransmissions` | worker | results re-sent because no ACK arrived in time |
 
-Each scenario is repeated ≥ 5 times (min / median / max reported), with pcap traces for
-at least two runs per scenario.
+## Test status
 
-## Environment used for results
+Run on 2026-12-19 with `sudo ./scripts/run_experiments.sh` in WSL2 Ubuntu
+(kernel 6.18.58.1-microsoft-standard-WSL2, Python 3.14.4, tcpdump), 5 runs each,
+1,000 tasks, 4 workers, interface `lo`:
 
-OS: _fill in_ · Python: _fill in_ · Library versions: see `requirements.txt`
+| Scenario | Result | Completion time (median) | Notes |
+|---|---|---|---|
+| baseline | **PASS 5/5** | 1.38 s | 0 duplicates, 0 retransmissions, 1000 executions |
+| worker_crash | **PASS 5/5** | 1.67 s | worker 1 detected after ~0.50 s, 2 tasks reassigned |
+| severe_loss (netem 10%) | **PASS 5/5** | 7.39 s | 95–125 duplicate results dropped, 0 wrong |
+| delayed_ack (netem 150 ms) | **PASS 5/5** | 19.67 s | 0 result retransmissions, workers exit cleanly |
+| app_loss (extra) | **PASS 5/5** | 6.95 s | 95–116 duplicate results dropped |
+
+PCAPs: `results/<scenario>/run_1/capture.pcap` and `run_2/capture.pcap`. To print the
+RJDAP headers from a pcap without Wireshark:
+
+```bash
+python3 analysis/decode_pcap.py results/severe_loss/run_1/capture.pcap --task 9
+```
+
+## Demo commands
+
+```bash
+sudo ./scripts/run_experiments.sh                       # re-run everything (~4 min)
+python3 scripts/run_experiment.py worker_crash --runs 1 --pcap-runs 0  # quick run (overwrites run_1 logs)
+cat results/worker_crash/run_1/server.log                # see the timeout + reassignment
+python3 analysis/decode_pcap.py results/severe_loss/run_1/capture.pcap --task 9
+```

@@ -1,0 +1,9 @@
+17:06:58 scenario=severe_loss run=2 seed=2 tasks=1000 workers=4 compute_ms=5
+17:06:59 tcpdump capturing on lo -> capture.pcap
+17:06:59 netem applied (loss10) on lo:
+qdisc netem 8002: root refcnt 2 limit 1000 loss 10% seed 4382363607768867766
+
+17:06:59 server and 4 workers started
+17:07:07 server exit code 0, worker exit codes {1: 0, 2: 0, 3: 0, 4: 0}
+17:07:07 netem removed
+17:07:08 result: PASS (all acceptance checks passed)

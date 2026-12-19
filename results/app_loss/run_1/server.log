@@ -1,0 +1,26 @@
+Command Server listening on 127.0.0.1:5000
+1000 tasks queued, waiting for 4 workers
+Worker 2 registered from ('127.0.0.1', 51181)
+Total workers: 1
+Worker 1 registered from ('127.0.0.1', 50409)
+Total workers: 2
+Worker 3 registered from ('127.0.0.1', 53933)
+Total workers: 3
+Worker 4 registered from ('127.0.0.1', 34930)
+Total workers: 4
+4 workers registered, starting dispatch
+All tasks completed
+Worker 1: 263 results accepted
+Worker 2: 244 results accepted
+Worker 3: 216 results accepted
+Worker 4: 277 results accepted
+tasks_total: 1000
+tasks_completed: 1000
+total_completion_time_ms: 7285.0
+reassigned_task_count: 0
+duplicate_results_dropped: 95
+dispatch_retransmissions: 246
+wrong_results: 0
+workers_timed_out: 0
+malformed_packets: 0
+final_rto_ms: 200.0

@@ -1,0 +1,5 @@
+17:06:40 scenario=worker_crash run=4 seed=4 tasks=1000 workers=4 compute_ms=5
+17:06:41 server and 4 workers started
+17:06:41 worker 1 killed with SIGKILL 0.8s after start
+17:06:43 server exit code 0, worker exit codes {1: -9, 2: 0, 3: 0, 4: 0}
+17:06:43 result: PASS (all acceptance checks passed)

@@ -1,0 +1,8 @@
+17:07:08 scenario=severe_loss run=3 seed=3 tasks=1000 workers=4 compute_ms=5
+17:07:08 netem applied (loss10) on lo:
+qdisc netem 8003: root refcnt 2 limit 1000 loss 10% seed 5274825387271937410
+
+17:07:09 server and 4 workers started
+17:07:17 server exit code 0, worker exit codes {1: 0, 2: 0, 3: 0, 4: 0}
+17:07:17 netem removed
+17:07:17 result: PASS (all acceptance checks passed)

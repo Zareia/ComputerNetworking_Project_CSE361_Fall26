@@ -1,0 +1,2 @@
+worker_id,tasks_computed,worker_idle_time_ms,compute_time_ms,result_retransmissions,results_given_up,duplicate_dispatches,stale_acks_ignored,malformed_packets,exit_reason
+4,238,6148.7,1267.8,27,0,26,0,0,shutdown

@@ -1,0 +1,14 @@
+Worker 1: WORKER_JOIN sent (try 1)
+Worker 1: WORKER_JOIN sent (try 2)
+JOIN_ACK received. Registration successful!
+SHUTDOWN received
+worker_id: 1
+tasks_computed: 263
+worker_idle_time_ms: 5774.8
+compute_time_ms: 1410.5
+result_retransmissions: 39
+results_given_up: 0
+duplicate_dispatches: 28
+stale_acks_ignored: 0
+malformed_packets: 0
+exit_reason: shutdown
