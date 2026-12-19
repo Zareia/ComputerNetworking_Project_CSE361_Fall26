@@ -4,7 +4,7 @@
 set -euo pipefail
 IFACE="${1:-lo}"
 PROFILE="${2:?profile required}"
-SERVER_PORT="${3:-9000}"
+SERVER_PORT="${3:-5000}"
 
 case "$PROFILE" in
   loss10)

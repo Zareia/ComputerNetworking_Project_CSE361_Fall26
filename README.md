@@ -6,6 +6,9 @@ RJDAP is a UDP-based protocol that distributes stateless compute tasks from a ce
 **Command Hub** (server) to a pool of **worker nodes** (clients), guaranteeing each task
 result is counted **exactly once** even when packets are lost or delayed.
 
+> **Status:** Phase 1 prototype. A worker registers, receives one task, returns the result
+> and gets an ACK. Heartbeats, retransmission, task reassignment and duplicate counting
+> are Phase 2 work.
 
 ## Team
 
@@ -23,24 +26,36 @@ Demo video links are in [README.txt](README.txt) (required by the LMS submission
 |------|-------|
 | Transport | UDP only |
 | Header fields (required) | `Task_ID`, `Worker_ID`, `Attempt_Num`, `Payload_Checksum` |
-| Message types | `WORKER_JOIN`, `HEARTBEAT`, `TASK_DISPATCH`, `TASK_RESULT`, `ACK_RESULT` |
+| Message types | `WORKER_JOIN`, `JOIN_ACK`, `HEARTBEAT`, `TASK_DISPATCH`, `TASK_RESULT`, `ACK_RESULT` |
 | Max payload per packet | 512 bytes |
 | Worker pool | ≥ 4 clients |
 | Task queue | ≥ 1,000 tasks |
 | Reassignment timeout | server-defined (e.g. 200 ms) |
+
+### Header (16 bytes, `struct` format `!BBIHHHI`)
+
+| Offset | Field | Size | Description |
+|--------|-------|------|-------------|
+| 0 | `Version` | 1 B | protocol version (1) |
+| 1 | `Msg_Type` | 1 B | 0 = WORKER_JOIN, 1 = JOIN_ACK, 2 = HEARTBEAT, 3 = TASK_DISPATCH, 4 = TASK_RESULT, 5 = ACK_RESULT |
+| 2 | `Task_ID` | 4 B | task identifier (0 when not task-related) |
+| 6 | `Worker_ID` | 2 B | worker identifier (1–65535) |
+| 8 | `Attempt_Num` | 2 B | dispatch/retransmission attempt |
+| 10 | `Payload_Length` | 2 B | payload size in bytes (≤ 512) |
+| 12 | `Payload_Checksum` | 4 B | CRC32 of the payload |
 
 Full specification: [docs/rfc/mini_rfc.md](docs/rfc/mini_rfc.md)
 
 ## Repository layout
 
 ```
-src/rjdap/         protocol.py (header/encode/decode), server.py, worker.py, logger.py
+src/rjdap/         protocol.py (header/encode/decode), server.py, worker.py, logger.py,
+                   test_protocol.py (encode/decode round-trip test)
 scripts/           run_baseline.sh, run_experiments.sh, capture_pcap.sh
 scripts/netem/     apply.sh / clear.sh — add and remove tc netem impairments
 experiments/       scenario configs (seeds, task counts, netem profiles)
 results/           raw outputs: csv/, pcap/, logs/, plots/  (one folder per run: <timestamp>_seed<N>)
 analysis/          plot_results.py — reproduces the report plots from the CSVs
-tests/             unit tests (header encode/decode, duplicate suppression)
 docs/              proposal, Mini-RFC, technical report, slides, diagrams
 ```
 
@@ -52,25 +67,28 @@ docs/              proposal, Mini-RFC, technical report, slides, diagrams
 
 ## Running
 
-Run from the repository root.
+The server listens on `127.0.0.1:5000`. Run each command in its own terminal, from
+`src/rjdap/` (the modules import `protocol` directly).
 
 **Linux / WSL2**
 
 ```bash
-export PYTHONPATH=src
-python3 -m rjdap.server --port 9000 --tasks 1000
-python3 -m rjdap.worker --server 127.0.0.1:9000 --id 1   # repeat with --id 2, 3, 4
+cd src/rjdap
+python3 server.py
+python3 worker.py 1      # start more workers with IDs 2, 3, 4
+python3 test_protocol.py # header encode/decode test
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-$env:PYTHONPATH = "src"
-python -m rjdap.server --port 9000 --tasks 1000
-python -m rjdap.worker --server 127.0.0.1:9000 --id 1
+cd src\rjdap
+python server.py
+python worker.py 1
+python test_protocol.py
 ```
 
-**Automated runs (Linux, needs sudo for netem/tcpdump)**
+**Automated runs (planned — scripts are still stubs)**
 
 ```bash
 ./scripts/run_baseline.sh          # baseline scenario only
@@ -92,10 +110,10 @@ netem commands (`lo` = loopback; replace with your interface for multi-host runs
 # Severe Loss
 sudo tc qdisc add dev lo root netem loss 10%
 
-# Delayed ACKs — delay only packets sent FROM the server (UDP source port 9000)
+# Delayed ACKs — delay only packets sent FROM the server (UDP source port 5000)
 sudo tc qdisc add dev lo root handle 1: prio
 sudo tc qdisc add dev lo parent 1:3 handle 30: netem delay 150ms
-sudo tc filter add dev lo parent 1:0 protocol ip u32 match ip sport 9000 0xffff flowid 1:3
+sudo tc filter add dev lo parent 1:0 protocol ip u32 match ip sport 5000 0xffff flowid 1:3
 
 # Remove any impairment
 sudo tc qdisc del dev lo root
