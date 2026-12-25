@@ -10,6 +10,21 @@ result is counted **exactly once** even when packets are lost or delayed.
 > result retransmission, duplicate suppression and fragmentation are implemented.
 > All four required scenarios pass 5/5 runs, with pcaps (see [Test status](#test-status)).
 
+## Live GUI and report figures
+
+From the repository root on macOS or Linux, use Python 3.10+ to start the dashboard.
+
+```sh
+python3 -I -B -S gui/live.py --loopback-only
+```
+
+Choose **Run scenario** to start the server and all four workers, or **Start server** followed by **Start workers**.
+Omit `--loopback-only` for the [multi-device LAN setup](gui/README.md).
+Live runs use real UDP with a relay and write separate records to `gui/runs/`.
+The loss and delay controls use application-level impairments. The original Linux netem experiments remain separate.
+
+[Six figures (PDF)](results/plots/graphs/Team19-graphs.pdf) · [Source data, individual figures and reproduction](results/plots/README.md)
+
 ## Team
 
 | Name | Student ID |
@@ -60,7 +75,10 @@ scripts/run_experiments.sh  every scenario (5 runs each, needs sudo)
 scripts/netem/              apply.sh / clear.sh — add and remove tc netem impairments
 scripts/capture_pcap.sh     manual tcpdump capture
 results/<scenario>/         evidence per scenario (see "Where the results are")
-analysis/decode_pcap.py     prints RJDAP headers from a pcap (plots come in Phase 3)
+analysis/decode_pcap.py     prints RJDAP headers from a pcap
+analysis/plot_results.py    builds report figures and the historical replay
+results/plots/              report figures, statistics and replay of 25 stored runs
+gui/                        live UDP dashboard and launcher
 docs/                       proposal, Mini-RFC, report, slides, diagrams
 ```
 

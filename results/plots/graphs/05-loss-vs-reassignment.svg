@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" width="1100" height="650" role="img"><title>Network loss and task reassignment</title><desc>The two recorded network settings are compared directly. Each column represents five runs.</desc>
+<rect x="0" y="0" width="1100" height="650" fill="#ffffff"/>
+<rect x="44" y="38" width="7" height="16" fill="#126960"/>
+<text x="62" y="52" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#126960">RJDAP   /   TEAM 19                                      FIGURE  05</text>
+<text x="1056" y="52" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#476271">5 runs per profile   ·   1,000 tasks per run</text>
+<text x="44" y="105" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#102f40">Network loss and task reassignment</text>
+<text x="44" y="140" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#476271">The two recorded network settings are compared directly. Each column represents five runs.</text>
+<rect x="44" y="172" width="492" height="354" fill="#f2f7f8"/>
+<text x="66" y="209" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102f40">Tasks reassigned</text>
+<rect x="107" y="425" width="401" height="1" fill="#d9e4e8"/>
+<text x="96" y="430" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">0</text>
+<rect x="107" y="340" width="401" height="1" fill="#d9e4e8"/>
+<text x="96" y="345" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">1</text>
+<rect x="107" y="255" width="401" height="1" fill="#d9e4e8"/>
+<text x="96" y="260" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">2</text>
+<rect x="151" y="425.0" width="96" height="0.0" fill="#126960"/>
+<rect x="151" y="422.0" width="96" height="3" fill="#126960"/>
+<text x="199" y="411.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#102f40">0</text>
+<text x="199" y="461" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102f40">0% baseline</text>
+<text x="199" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#476271">Range  0 – 0</text>
+<rect x="355" y="425.0" width="96" height="0.0" fill="#375db6"/>
+<rect x="355" y="422.0" width="96" height="3" fill="#375db6"/>
+<text x="403" y="411.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#102f40">0</text>
+<text x="403" y="461" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102f40">10% netem</text>
+<text x="403" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#476271">Range  0 – 0</text>
+<rect x="564" y="172" width="492" height="354" fill="#f2f7f8"/>
+<text x="586" y="209" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#102f40">Duplicate results suppressed</text>
+<rect x="627" y="425" width="401" height="1" fill="#d9e4e8"/>
+<text x="616" y="430" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">0</text>
+<rect x="627" y="340" width="401" height="1" fill="#d9e4e8"/>
+<text x="616" y="345" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">75</text>
+<rect x="627" y="255" width="401" height="1" fill="#d9e4e8"/>
+<text x="616" y="260" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">150</text>
+<rect x="671" y="425.0" width="96" height="0.0" fill="#126960"/>
+<rect x="671" y="422.0" width="96" height="3" fill="#126960"/>
+<text x="719" y="411.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#102f40">0</text>
+<text x="719" y="461" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102f40">0% baseline</text>
+<text x="719" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#476271">Range  0 – 0</text>
+<rect x="875" y="306.0" width="96" height="119.0" fill="#375db6"/>
+<rect x="875" y="303.0" width="96" height="3" fill="#375db6"/>
+<rect x="922" y="283.3333333333333" width="2" height="34.00000000000006" fill="#102f40"/>
+<rect x="912" y="316.33333333333337" width="22" height="2" fill="#102f40"/>
+<rect x="912" y="282.3333333333333" width="22" height="2" fill="#102f40"/>
+<text x="923" y="269.3333333333333" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#102f40">105</text>
+<text x="923" y="461" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#102f40">10% netem</text>
+<text x="923" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#476271">Range  95 – 125</text>
+<rect x="44" y="553" width="1012" height="1" fill="#d9e4e8"/>
+<text x="44" y="585" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#102f40">Labels show medians. The comparison excludes application drops, delay and deliberate worker failure.</text>
+<text x="44" y="620" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">Source: Team 19   /   results/   /   ba1464b8736c</text>
+<text x="1056" y="620" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">CSE361    ·    Fall 2026</text>
+</svg>

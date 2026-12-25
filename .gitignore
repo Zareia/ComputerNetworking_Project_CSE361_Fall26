@@ -6,3 +6,6 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local GUI experiments contain private paths and process metadata
+/gui/runs/

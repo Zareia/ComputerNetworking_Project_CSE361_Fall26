@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 650" width="1100" height="650" role="img"><title>Queue completion time</title><desc>Bars show medians. The thin lines span the minimum and maximum. Values are in seconds.</desc>
+<rect x="0" y="0" width="1100" height="650" fill="#ffffff"/>
+<rect x="44" y="38" width="7" height="16" fill="#126960"/>
+<text x="62" y="52" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#126960">RJDAP   /   TEAM 19                                      FIGURE  01</text>
+<text x="1056" y="52" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" fill="#476271">5 runs per profile   ·   1,000 tasks per run</text>
+<text x="44" y="105" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="700" fill="#102f40">Queue completion time</text>
+<text x="44" y="140" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" fill="#476271">Bars show medians. The thin lines span the minimum and maximum. Values are in seconds.</text>
+<rect x="246.0" y="199" width="1" height="334" fill="#d9e4e8"/>
+<text x="246.0" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">0</text>
+<rect x="341.0" y="199" width="1" height="334" fill="#d9e4e8"/>
+<text x="341.0" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">4</text>
+<rect x="436.0" y="199" width="1" height="334" fill="#d9e4e8"/>
+<text x="436.0" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">8</text>
+<rect x="531.0" y="199" width="1" height="334" fill="#d9e4e8"/>
+<text x="531.0" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">12</text>
+<rect x="626.0" y="199" width="1" height="334" fill="#d9e4e8"/>
+<text x="626.0" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">16</text>
+<rect x="721.0" y="199" width="1" height="334" fill="#d9e4e8"/>
+<text x="721.0" y="188" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">20</text>
+<text x="829" y="188" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#476271">MIN</text>
+<text x="943" y="188" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#476271">MEDIAN</text>
+<text x="1056" y="188" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#476271">MAX</text>
+<text x="44" y="228" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#102f40">Baseline</text>
+<text x="44" y="248" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">No impairment</text>
+<rect x="246.0" y="219" width="32.73225000000002" height="21" fill="#126960"/>
+<rect x="278.169375" y="228" width="0.82650000000001" height="3" fill="#102f40"/>
+<rect x="277.169375" y="220" width="2" height="19" fill="#102f40"/>
+<rect x="277.995875" y="220" width="2" height="19" fill="#102f40"/>
+<text x="829" y="235" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">1.3545</text>
+<text x="943" y="235" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#126960">1.3782</text>
+<text x="1056" y="235" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">1.3893</text>
+<text x="44" y="296" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#102f40">Worker crash</text>
+<text x="44" y="316" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">Worker 1 killed</text>
+<rect x="246.0" y="287" width="39.769375000000025" height="21" fill="#c96331"/>
+<rect x="284.743375" y="296" width="2.849999999999966" height="3" fill="#102f40"/>
+<rect x="283.743375" y="288" width="2" height="19" fill="#102f40"/>
+<rect x="286.593375" y="288" width="2" height="19" fill="#102f40"/>
+<text x="829" y="303" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">1.6313</text>
+<text x="943" y="303" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#c96331">1.6745</text>
+<text x="1056" y="303" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">1.7513</text>
+<text x="44" y="364" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#102f40">Network loss</text>
+<text x="44" y="384" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">10% netem</text>
+<rect x="246.0" y="355" width="175.495875" height="21" fill="#375db6"/>
+<rect x="416.280375" y="364" width="10.535500000000013" height="3" fill="#102f40"/>
+<rect x="415.280375" y="356" width="2" height="19" fill="#102f40"/>
+<rect x="425.815875" y="356" width="2" height="19" fill="#102f40"/>
+<text x="829" y="371" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">7.1697</text>
+<text x="943" y="371" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#375db6">7.3893</text>
+<text x="1056" y="371" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">7.6133</text>
+<text x="44" y="432" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#102f40">Delayed ACKs</text>
+<text x="44" y="452" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">150 ms outbound</text>
+<rect x="246.0" y="423" width="467.17437500000005" height="21" fill="#7b53ad"/>
+<rect x="712.87275" y="432" width="0.5510000000000446" height="3" fill="#102f40"/>
+<rect x="711.87275" y="424" width="2" height="19" fill="#102f40"/>
+<rect x="712.42375" y="424" width="2" height="19" fill="#102f40"/>
+<text x="829" y="439" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">19.6578</text>
+<text x="943" y="439" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#7b53ad">19.6705</text>
+<text x="1056" y="439" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">19.6810</text>
+<text x="44" y="500" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#102f40">Application loss</text>
+<text x="44" y="520" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">10% in software · extra</text>
+<rect x="246.0" y="491" width="164.946125" height="21" fill="#607989"/>
+<rect x="394.506375" y="500" width="24.51237500000002" height="3" fill="#102f40"/>
+<rect x="393.506375" y="492" width="2" height="19" fill="#102f40"/>
+<rect x="418.01875" y="492" width="2" height="19" fill="#102f40"/>
+<text x="829" y="507" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">6.2529</text>
+<text x="943" y="507" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#607989">6.9451</text>
+<text x="1056" y="507" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#102f40">7.2850</text>
+<rect x="44" y="553" width="1012" height="1" fill="#d9e4e8"/>
+<text x="44" y="585" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#102f40">Times start at dispatch. Registration and shutdown are excluded.</text>
+<text x="44" y="620" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">Source: Team 19   /   results/   /   ba1464b8736c</text>
+<text x="1056" y="620" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400" fill="#476271">CSE361    ·    Fall 2026</text>
+</svg>

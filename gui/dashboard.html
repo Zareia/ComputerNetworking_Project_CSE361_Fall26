@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RJDAP · Live network lab</title>
+<style>
+:root{--ink:#132e3f;--mute:#4c687a;--line:#d7e3e9;--teal:#00685d;--ice:#ccfaf0;--green:#68efd2;--navy:#0b2331}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f8;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-1px;line-height:1.3}h2{font-size:17px;letter-spacing:-.35px}
+small,.sub{color:var(--mute);font-size:13px}button,select,input{font:inherit;color:inherit;background:white;padding:10px 12px;border:1px solid #ccd9df;border-radius:8px;max-width:100%}
+button,select,summary{cursor:pointer}button{font-weight:600;white-space:nowrap}button:hover,select:hover{border-color:var(--teal)}
+button:disabled{opacity:.44;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #15b593;outline-offset:3px}
+button.primary{background:#006f61;color:#fff;border-color:#006f61;display:flex;align-items:center;justify-content:center;gap:9px}button.primary:hover{background:#005b52}.stop{color:#a33a24}button svg{width:16px;height:16px}a{color:var(--teal);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}label,.lbl{font-size:12px;color:var(--mute);font-weight:600;display:block}label select,label input{display:block;margin-top:6px;font-size:14px;font-weight:500;color:var(--ink);width:100%}
+[hidden]{display:none!important}.row,.split{display:flex;align-items:center;gap:12px}.split{justify-content:space-between}.wrap{flex-wrap:wrap}.mono,code,.eyebrow{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace}.eyebrow{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;font-weight:650}
+.frame{max-width:1350px;padding:0 34px;margin:auto}header{background:#fff;border-bottom:1px solid var(--line)}header .frame{display:flex;align-items:center;gap:42px;min-height:68px}.brand{font-size:21px;letter-spacing:-.65px;font-weight:750;gap:10px}.brand svg{width:35px}.nav{gap:24px}.nav>*{padding:23px 0 20px;color:#546878;font-weight:550;border-bottom:3px solid transparent}.nav .selected{color:var(--teal);border-color:var(--teal)}header .end{margin-left:auto}header button{font-size:12px;padding:6px 10px}
+main{padding:24px 0}#heading{margin-bottom:18px}.modes{background:#e3ebef;padding:4px;display:flex;gap:3px;border-radius:10px}.modes button{background:transparent;color:#456071;border:0;padding:8px 15px}.modes button[aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 1px 4px #14344518}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 3px #13293c03;overflow:hidden;min-width:0}.block{padding:19px 21px}.stack{display:grid;gap:16px}.grid{display:grid;grid-template-columns:minmax(0,1.94fr) minmax(310px,1fr);gap:16px}.params{display:grid;grid-template-columns:2fr .74fr 1.04fr;gap:12px;flex:1}.controls{align-items:flex-end;gap:20px}.hint{font-size:13px;color:#415e70;margin-top:13px;line-height:1.45}.right{margin-left:auto}#config{margin:0;border:0;padding:0;min-width:0}#lan{margin:18px 0 0;display:flex;align-items:end;flex-wrap:wrap;gap:14px}#lan label{flex:1;min-width:128px}#lan #codeBox{flex:2;min-width:210px}.ids{display:flex;gap:6px;margin-top:7px}.ids label{min-width:auto!important;display:flex;align-items:center;gap:4px;padding:9px 6px;border:1px solid var(--line);border-radius:7px}.ids input{accent-color:#006f61;margin:0;padding:0}
+#share{margin-top:14px;padding:12px 16px;background:#ecf9f6;border:1px solid #c1e8df;border-radius:9px;color:#0e6356}.copy{font-size:12px;padding:4px 10px}#pairCode{font-size:14px;font-weight:650;word-break:break-all}
+.net{background:radial-gradient(ellipse at 20% 25%,#163c48,transparent 65%),var(--navy);border-color:var(--navy);color:white;display:flex;flex-direction:column}.dots{display:flex;flex-direction:column;flex:1;background-image:radial-gradient(#bde9f21c .85px,transparent 1px);background-size:16px 16px}
+.nethead{padding:20px 23px 0;color:#bfdae4}.state{border:1px solid #486875;color:#b6cdd7;background:#173749;border-radius:22px;font-size:12px;display:inline-flex;gap:7px;align-items:center;padding:5px 12px;font-weight:600}.state:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}.state[data-state=Running],.state[data-state=Finished]{color:var(--green)}.state[data-state=Error],.state[data-state=Stopped]{color:#ffb794}.state[data-state=Waiting]{color:#ffd88a}
+#map{display:block;width:100%;min-height:225px;max-height:337px;flex:1}.netfoot{padding:13px 23px;border-top:1px solid #294655;background:#0e2939;color:#cfe4ea;font-size:13px;min-height:60px}#manual{color:#ffc1a2;background:transparent;border-color:#a56547;font-size:12px;padding:7px 10px}#timeline{color:#7ee6d2;font-size:14px}
+.stats{display:flex;flex-direction:column;gap:16px;justify-content:space-between}.lead{font-size:37px;line-height:1.2;letter-spacing:-1.4px;font-weight:680}.lead small{font-size:17px;letter-spacing:0;font-weight:500}.track{background:#e7eef2;border-radius:9px;height:7px;overflow:hidden}.track div{height:100%;border-radius:8px;background:#009b84;transition:width .09s}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px;border-bottom:1px solid var(--line);padding-bottom:14px}.kpis b{display:block;font-size:21px;letter-spacing:-.5px}.kpis small{font-size:12px}.wline{display:grid;grid-template-columns:72px 1fr 36px;gap:10px;align-items:center;font-size:13px;margin-top:10px}.wline b{text-align:right}.tag{background:#edf3f5;border-radius:7px;padding:4px 8px;font-size:12px;color:#445f70;font-weight:550}
+#feedback{padding:10px 13px;border:1px solid #f5ceb3;background:#fff5ea;color:#8d391b;border-radius:9px}
+#order{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:16px}#order b{display:block;margin-top:4px;font-weight:650}#order>div+div{border-left:1px solid var(--line);padding-left:16px}.table{overflow:auto}table{border-collapse:collapse;text-align:left;width:100%;min-width:670px}td,th{border-top:1px solid #e2ebf0;font-size:13px;padding:10px 18px}th{font-size:11px;letter-spacing:.65px;color:var(--mute);background:#f7fafb;text-transform:uppercase;white-space:nowrap}td:last-child{overflow-wrap:anywhere}tbody tr:hover{background:#f7fafc}.loghead{padding:16px 20px}.empty{padding:26px;text-align:center;color:var(--mute)}.logline{max-height:315px;overflow:auto}.logline th{position:sticky;top:0}#history button,#download{font-size:12px;padding:6px 10px}.badge{color:#096660;background:#e1f6f0;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap}.warn{background:#ffebdd;color:#9c3a1b}.narrow{font-size:12px;padding:6px 10px}.foot{margin-top:16px;overflow-wrap:anywhere}summary{font-weight:630}details p{font-size:13px;color:#465f70;margin-top:10px}.muted{color:#587381}
+@media(max-width:1040px){.frame{padding:0 20px}.grid{grid-template-columns:minmax(0,1.6fr) 304px}.controls{flex-wrap:wrap}.params{min-width:440px}.block{padding:16px}.lead{font-size:32px}.nethead{padding:14px 17px 0}#order{grid-template-columns:1fr 1fr}.stats{gap:12px}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.frame{padding:0 12px}.nav{order:3;width:100%;justify-content:space-between;gap:9px}.nav>*{padding:10px 0;font-size:13px}header .frame{padding-top:13px;flex-wrap:wrap;gap:3px}.params{min-width:0;width:100%;flex:auto;grid-template-columns:1fr 1fr}.params label:first-child{grid-column:1/-1}.modes{width:100%}.modes button{flex:1;padding:8px 5px;font-size:13px}.controls{gap:12px}#map{min-height:155px}.netfoot{padding:11px 15px}#order{grid-template-columns:1fr 1fr;gap:10px}#order>div+div{border:0;padding:0}h1{font-size:25px}.kpis{gap:12px}.block{padding:15px}.loghead{padding:14px}.nethead .row{gap:7px}.nethead .eyebrow{font-size:10px}main{padding-top:17px}.stack{gap:12px}.foot{flex-wrap:wrap}.actions{width:100%;gap:8px}.actions button{flex:auto;padding:9px 8px;font-size:13px}}
+#verdict{background:#f2fcf9;border-color:#afdcd2;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+#verdict b{display:block;font-size:18px;color:var(--teal);margin-top:3px}
+#path{overflow-wrap:anywhere}
+@media(max-width:800px){#verdict{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header><div class="frame">
+<div class="row brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#10303e"/><path d="M10 10L25 18 10 26Z" stroke="#68e8ce" fill="none" stroke-width="2"/><g fill="#72f2d6"><circle cx="10" cy="10" r="3.7"/><circle cx="10" cy="26" r="3.7"/><circle cx="25" cy="18" r="4"/></g></svg>RJDAP</div>
+<div class="nav row"><span class="selected">Live lab</span><a href="/reports" target="_blank" rel="noreferrer">Replay &amp; compare ↗</a><a href="/figures.pdf" target="_blank" rel="noreferrer">Report graphs ↗</a></div>
+<div class="row end"><b>Team 19</b><button id="quit">Quit lab</button></div>
+</div></header>
+<div class="frame"><main>
+<div id="heading" class="split wrap"><div><h1>Live network lab</h1><p class="sub">Real UDP &nbsp; / &nbsp; 1,000 tasks &nbsp; / &nbsp; 4 workers</p></div>
+<div class="modes"><button data-mode="local" aria-pressed="true">This computer</button><button data-mode="host" aria-pressed="false">LAN host</button><button data-mode="node" aria-pressed="false">LAN worker</button></div></div>
+<div class="stack">
+<div id="feedback" role="alert" hidden></div>
+<div class="card block">
+<div class="row controls">
+<fieldset id="config" style="flex:1"><div class="params" id="params">
+<label>Scenario<select id="scenario"><option value="baseline">Baseline</option><option value="crash">Worker crash</option><option value="loss">10% loss · relay</option><option value="delay">150 ms delay · relay</option><option value="reorder">Fragment reordering</option><option value="external" id="external" disabled>External impairment · no injection</option></select></label>
+<label>Seed<input id="seed" type="number" value="1" min="1" max="9999"></label>
+<label>Work per task<select id="compute"><option value="5">5 ms · original</option><option value="20">20 ms · demo</option><option value="40">40 ms · slow</option></select></label></div>
+<div id="lan" hidden><label>My private IPv4<input id="ip" placeholder="192.168.1.20" autocomplete="off"></label><label id="hostBox">Host IPv4<input id="host" placeholder="192.168.1.10" autocomplete="off"></label><label>UDP port<input id="port" type="number" value="47319" min="1024" max="65535"></label>
+<label id="codeBox">Pairing code<input id="key" type="password" autocomplete="off" placeholder="From the host"></label>
+<div id="idsBox"><span class="lbl">Workers on this device</span><div class="ids"><label><input type="checkbox" checked value="1">1</label><label><input type="checkbox" value="2">2</label><label><input type="checkbox" value="3">3</label><label><input type="checkbox" value="4">4</label></div></div></div></fieldset>
+<div class="row wrap actions"><button id="server" disabled>Start server</button><button class="primary" id="run" disabled>Run scenario</button><button id="stop" class="stop" disabled>Stop</button></div>
+</div>
+<p class="hint" id="hint"></p><div id="share" hidden><div class="split wrap"><div><span class="lbl">One-session pairing code · share privately</span><code id="pairCode"></code></div><button id="copy" class="copy">Copy code</button><b id="paired"></b></div></div>
+</div>
+<div class="grid">
+<div class="card net">
+<div class="dots"><div class="nethead split"><div class="row"><span class="state" id="state">Ready</span><span class="eyebrow" id="mapLabel">Local UDP</span></div><span class="mono" id="timeline">0.000 s</span></div>
+<svg id="map" viewBox="0 0 730 318" role="img" aria-label="Server and four workers"></svg></div>
+<div class="split netfoot"><span id="detail" role="status">Waiting for the local controller.</span><button id="manual" hidden>Crash worker 1</button></div>
+</div>
+<div class="card stats block">
+<div class="split"><h2 id="progressTitle">Queue progress</h2><span class="tag" id="tag">Idle</span></div>
+<div><div class="split" style="margin-bottom:10px"><div class="lead"><span id="completed">0</span> <small>/ 1,000</small></div><b id="percent">0%</b></div><div class="track"><div id="progress" style="width:0"></div></div></div>
+<div class="kpis"><div><small>In flight</small><b id="pending">0</b></div><div><small>Transfers</small><b id="moves">0</b></div><div><small>Duplicates</small><b id="dup">0</b></div>
+<div><small>UDP receives</small><b id="traffic">0</b></div><div><small>Relay drops</small><b id="loss">0</b></div><div><small>Redispatches</small><b id="retries">0</b></div></div>
+<div><div class="split"><b id="counttitle">Results by worker</b><span class="sub" id="scope">Observed</span></div><div id="counts"></div></div>
+</div></div>
+<div id="verdict" class="card block" hidden>
+<div><small>Server time</small><b id="serverMs"></b></div><div><small>Verified sums</small><b id="verified"></b></div>
+<div><small>Fragmented tasks</small><b id="fragments"></b></div><div><small>Wrong results</small><b id="wrong"></b></div>
+<div><small>Worker timeouts</small><b id="timeouts"></b></div></div>
+<div class="card block" id="order"><div><small>First result IDs</small><b class="mono" id="first">—</b></div><div><small>Peak outstanding</small><b id="peak">—</b></div><div><small>First ID mismatch</small><b id="mismatch">—</b></div><div><small>Adjacent ID decreases</small><b id="down">—</b></div></div>
+<div class="card">
+<div class="split loghead wrap"><div class="row"><h2>Live activity</h2><small>Latest 40 events</small></div><div class="row"><button id="freeze" class="narrow">Freeze view</button><button id="download" disabled>Download run ZIP</button></div></div>
+<div class="table logline"><table><thead><tr><th>Elapsed</th><th>Event</th><th>Worker</th><th>Task</th><th>Attempt</th><th>Details</th></tr></thead><tbody id="log"></tbody></table></div></div>
+<div class="card" id="recent" hidden><div class="split loghead"><h2>Session results</h2><small>Server times exclude startup</small></div>
+<div class="table"><table><thead><tr><th>Scenario</th><th>Mode</th><th>Status</th><th>Results</th><th>Queue time</th><th>Transfers</th><th>Duplicates</th><th>Files</th></tr></thead><tbody id="history"></tbody></table></div>
+</div>
+<details class="card block"><summary>How to run a LAN demo and read the results</summary>
+<p>Use only your own devices on a trusted private network. Launch the lab on every machine. On the host, enter its private IPv4 and start the server. On each other device, select LAN worker, enter its own address and the host address, paste the pairing code and select distinct worker IDs. Join within 75 seconds. Once IDs 1–4 are paired, select Start workers on the host. The host selects the scenario. Worker 1 may be terminated during the crash demonstration.</p>
+<p>Each machine serves its dashboard to its own browser only. Do not share the dashboard URL. The session code authenticates the LAN relay. It does not encrypt data. Never forward ports or expose the app to the internet. Stop or quit separately on each worker machine. Changing networks requires a new session.</p>
+<p>Results are counted at the relay during a run. The host reconciles them against server logs at the end. Worker views count locally observed replies only. The assignment does not define “sequentially”. Compare the IDs, peak outstanding work and duplicate count independently. Neither packet timing nor a completion order shows exact CPU overlap.</p>
+<p>Loss and delay are relay impairments on actual UDP traffic. External mode adds no impairment. The app never runs netem or changes network settings. Historical charts and replays are separate from live runs.</p></details>
+</div>
+<div class="split foot sub"><span id="path">Results are saved to a fresh folder for each run.</span><span>ba1464b</span></div>
+</main></div>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel)),put=(k,v)=>$(k).textContent=v;
+const token=location.hash.slice(1)||sessionStorage.getItem('labKey');
+if(token){sessionStorage.setItem('labKey',token);history.replaceState(null,'','/')}
+const names={baseline:'Baseline',crash:'Worker crash',loss:'10% loss',delay:'150 ms delay',reorder:'Reordering',external:'External'};
+const desc={
+ baseline:'No deliberate impairment. Run everything together, or start the server first and then launch the four workers as a group.',
+ crash:'Worker 1 is hard-killed during dispatch. Watch the timeout and transfer of its pending tasks.',
+ loss:'The relay drops about 10% of outgoing traffic in both directions. Remaining packets travel over real UDP.',
+ delay:'The relay holds all server outbound packets for 150 ms, including dispatches and ACKs.',
+ reorder:'Task 10 arrives with a repeated tail before its first fragment. The relay withholds the first ACK for task 1.',
+ external:'The relay adds no impairment. Use only with a separately prepared test network. The lab does not configure or certify its conditions.'
+};
+let mode='local',now=null,busy=false,online=false,posting=false,closed=false,frozen=false,previous='',timer,reading=false,epoch=0,ownTag='',lastLog='';
+const fmt=n=>Number(n).toLocaleString('en-US');
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function feedback(msg=''){put('feedback',msg);$('feedback').hidden=!msg}
+async function request(cmd,extra={}){
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Lab':token},body:JSON.stringify({cmd,...extra}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6000)});
+ if(res.status===403)throw Error('Access denied. Open the private URL printed in the lab terminal.');
+ if(cmd==='archive'&&res.ok)return res.blob();
+ const answer=await res.json();if(!res.ok)throw Error(answer.error||'Request failed');
+ return answer
+}
+function controls(){
+ const locked=busy||posting||!online||closed;
+ all('[data-mode]').forEach(b=>{b.disabled=locked;b.setAttribute('aria-pressed',b.dataset.mode===mode)});
+ $('config').disabled=locked;$('lan').hidden=mode==='local';$('params').hidden=mode==='node';
+ for(const id of ['hostBox','codeBox','idsBox'])$(id).hidden=mode!=='node';
+ $('external').disabled=mode==='local';
+ const waiting=busy&&now?.state==='Waiting',host=mode==='host',node=mode==='node';
+ $('server').disabled=locked;$('server').hidden=mode!=='local'||busy;
+ $('run').disabled=posting||!online||closed||(busy&&(!waiting||node||(host&&now.ready.length!==4)));
+ $('run').innerHTML='<svg viewBox="0 0 18 18" fill="currentColor"><path d="M4 2v14l12-7Z"/></svg>'+(node?(busy?(waiting?'Waiting for host':'In progress'):'Join session'):waiting?'Start workers':busy?'In progress':host?'Start LAN server':'Run scenario');
+ $('stop').disabled=!busy||posting||!online;$('quit').disabled=posting||closed||!online;
+ $('manual').hidden=!(busy&&now?.state==='Running'&&now.mode==='local'&&now.case==='baseline'&&!now.killed);
+ $('download').disabled=!now?.run||busy||posting||!online;
+ $('share').hidden=!(host&&now?.key&&busy);
+ put('pairCode',busy&&host&&online?now?.key||'':'');put('paired',now?.ready?.length?('Paired · '+now.ready.map(i=>'W'+i).join('  ')):'0 of 4 paired');
+ put('hint',node?'Select only this computer’s workers. The host chooses the scenario, including whether Worker 1 will be killed. Use the same host port everywhere.':(host?'Pair four workers across your own devices. ':'')+desc[$('scenario').value])
+}
+function switchMode(m){
+ if(busy||posting)return;mode=m;if(m==='local'&&$('scenario').value==='external')$('scenario').value='baseline';
+ feedback();controls()
+}
+all('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));$('scenario').onchange=controls;
+function options(auto){
+ const b={mode,auto,case:$('scenario').value,seed:Number($('seed').value),compute:Number($('compute').value)};
+ if(mode!=='local'){b.ip=$('ip').value.trim();b.port=Number($('port').value)}
+ if(mode==='node'){
+  b.host=$('host').value.trim();b.ids=all('#idsBox input:checked').map(k=>+k.value);
+  b.key=$('key').value.trim();b.case='baseline'
+ }
+ return b
+}
+async function action(cmd,b={}){
+ if(posting||closed)return;posting=true;epoch++;controls();feedback();
+ try{
+  const answer=await request(cmd,{tag:now?.tag,...b});
+  if(cmd==='quit'){
+    closed=true;online=false;busy=false;clearTimeout(timer);sessionStorage.removeItem('labKey');
+    put('state','Closed');put('detail','Lab closed. You can close this tab.');put('pairCode','');$('share').hidden=true;$('key').value='';return
+  }
+  if(cmd==='start'){$('key').value='';frozen=false;put('freeze','Freeze view')}
+  render(answer)
+ }catch(e){feedback(e.message)}
+ finally{posting=false;controls()}
+}
+$('run').onclick=()=>busy?action('go'):action('start',options(mode==='local'));
+$('server').onclick=()=>action('start',options(false));
+$('stop').onclick=()=>action('stop');$('manual').onclick=()=>action('kill');
+$('quit').onclick=()=>{if(!busy||confirm('Stop this machine’s active processes and quit the lab?'))action('quit')};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pairCode').textContent);put('copy','Copied');setTimeout(()=>put('copy','Copy code'),1600)}catch{feedback('Select and copy the session code manually.')}};
+$('freeze').onclick=()=>{frozen=!frozen;put('freeze',frozen?'Resume view':'Freeze view');if(!frozen)log(now?.events||[])};
+async function archive(tag){
+ try{const blob=await request('archive',{tag}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Team19-'+tag+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){feedback(e.message)}
+}
+$('download').onclick=()=>archive(now.tag);$('history').onclick=e=>{if(e.target.dataset.tag)archive(e.target.dataset.tag)};
+function draw(s){
+ const text=(x,y,str,size=16,color='#f7fbff',weight=500)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" font-weight="'+weight+'">'+escapeText(str)+'</text>';
+ const box=(x,y,w,h,fill,line)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="11" fill="'+fill+'" stroke="'+line+'"/>';
+ let paths='',nodes='',node=s?.mode==='node',live=s?.state==='Running',done=s?.state==='Finished',terminal=done||s?.state==='Error'||s?.state==='Stopped';
+ const last=s?.events.find(e=>e[2]&&e[1]!=='Process');
+ for(let i=1;i<=4;i++){
+  const local=!node||s.workerIds.includes(i),paired=(node?s?.armed:s?.ready)?.includes(i),connected=s?.connected.includes(i),dead=s?.killed&&i===1;
+  const y=42+(i-1)*78,active=live&&connected&&!dead,high=active&&last?.[2]===i;
+  const color=dead?'#ffac77':active||done&&local?'#72edd1':paired?'#efce90':'#95b0c2';
+  const edge=dead?'#9e6446':high?'#6aebd3':connected?'#447482':'#315061';
+  const path='M239 158 C358 158 341 '+y+' 465 '+y;
+  paths+='<path d="'+path+'" fill="none" stroke="'+edge+'" stroke-width="'+(high?2.7:1.6)+'" '+(active?'':'stroke-dasharray="5 6"')+'/>';
+  if(active&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const t=(s.seconds/1.35+i*.23)%1,u=1-t;
+   paths+='<circle r="4" fill="#8ff6e1" cx="'+(239*u**3+3*358*u*u*t+3*341*u*t*t+465*t**3)+'" cy="'+(158*(u**3+3*u*u*t)+y*(3*u*t*t+t**3))+'"/>';
+  }
+  const jobs=s?.jobs[i-1]?.map(t=>'#'+t).join(' ');
+  const status=!local?'Other device':dead?'Killed':terminal?(done?'Finished':'Stopped'):active?jobs||'Waiting for task':paired?'Paired':s?.pids[i]?'Starting':'Standby';
+  nodes+=box(465,y-31,240,62,dead?'#3f3031':'#183747',edge)+
+  '<g transform="translate(480 '+(y-11)+')" stroke="'+color+'" stroke-width="1.7" fill="none"><rect width="24" height="18" rx="3"/><path d="M12 18v5m-7 0h15M5 6h6m-6 5h13"/></g>'+
+  text(518,y-4,'Worker '+i,16,'#fff',640)+text(518,y+16,status,13,color,520)+text(629,y-4,s?.pids[i]?'#'+s.pids[i]:'',11,'#aac6d5')+
+  '<circle cx="689" cy="'+(y-8)+'" r="4" fill="'+color+'"/>';
+ }
+ const server=node?'Remote hub':s?.mode==='host'?'LAN server':'Command hub';
+ $('map').innerHTML=paths+box(24,82,215,155,'#112d3b','#427581')+
+ '<g stroke="#77efd4" stroke-width="1.7" fill="none" transform="translate(43 103)"><rect width="28" height="12" rx="3"/><rect y="16" width="28" height="12" rx="3"/><path d="M5 6h4m-4 16h4M16 6h7m-7 16h7"/></g>'+
+ text(82,123,server,17,'white',650)+text(43,166,node?'UDP':fmt(Math.max(0,1000-(s?.progress||0)-(s?.pending||0))),28,'#fff',680)+text(43,186,node?'Paired worker view':'Awaiting dispatch',14,'#bdd5df')+
+ text(43,218,s?.mode==='host'?s.ip+':'+s.port:node?'Port '+s.port:s?.server?s.server.join(':'):'Server offline',13,'#79eace',570)+nodes
+}
+function log(rows){
+ if(frozen)return;
+ $('log').innerHTML=rows.map(([ms,kind,w,t,a,msg])=>'<tr><td class="mono">'+(ms/1000).toFixed(4)+' s</td><td><span class="badge '+(['Crash','Transfer','Drop','Duplicate','Error'].includes(kind)?'warn':'')+'">'+escapeText(kind)+'</span></td><td>'+(w?'W'+w:'—')+'</td><td>'+(t||'—')+'</td><td>'+(a||'—')+'</td><td>'+escapeText(msg)+'</td></tr>').join('')||'<tr><td class="empty" colspan="6">Start a scenario to see packet events and process changes.</td></tr>'
+}
+function render(d){
+ online=true;busy=d.busy;now=d.now;
+ const s=now;
+ if(!s){put('detail','Ready. Choose a scenario or start the server first.');draw(null);log([]);controls();return}
+ if(ownTag!==s.tag){
+  ownTag=s.tag;mode=s.mode;$('scenario').value=s.case;$('compute').value=s.compute;$('seed').value=s.seed
+ }
+ const node=s.mode==='node',final=s.state==='Finished';
+ $('verdict').hidden=node||!final;
+ if(!node&&final){
+  const m=s.metrics;
+  put('serverMs',fmt(m.total_completion_time_ms)+' ms');put('verified',fmt(m.validated_ids));put('fragments',fmt(m.fragmented));put('wrong',m.wrong_results);put('timeouts',m.workers_timed_out)
+ }
+ put('progressTitle',node?'Local replies':'Queue progress');put('counttitle',node?'Local replies by worker':'Results by worker');
+ put('tag',names[s.case]+(s.manual?' · Manual kill':''));put('scope',node?'This device':final?'Server CSV':'Relay');
+ put('completed',fmt(s.progress));put('percent',(s.progress/10).toFixed(1)+'%');$('progress').style.width=s.progress/10+'%';
+ put('state',s.state);$('state').dataset.state=s.state;
+ put('mapLabel',s.mode==='host'?'LAN host':node?'LAN worker':'Local UDP');
+ put('timeline',s.state==='Waiting'?s.remaining+' s to join':s.seconds.toFixed(3)+' s');
+ put('detail',s.detail+(s.moves.length?'  Transferred IDs: '+s.moves.join(', '):''));
+ for(const n of ['pending','peak','dup','down','traffic','loss','retries'])put(n,fmt(s[n]));
+ put('moves',s.moves.length);put('first',s.first.join('  ')||'—');
+ put('mismatch',node?'Host only':s.mismatch.length?'#'+s.mismatch[1]+' before #'+s.mismatch[0]:(s.progress?'None observed':'—'));
+ const cc=['#087e71','#387fa9','#7159b9','#b8742b'];
+ $('counts').innerHTML=s.counts.map((n,i)=>'<div class="wline"><span>Worker '+(i+1)+'</span><div class="track"><div style="width:'+n/Math.max(1,...s.counts)*100+'%;background:'+cc[i]+'"></div></div><b>'+n+'</b></div>').join('');
+ put('path',s.folder||'Preparing records');
+ $('recent').hidden=!d.past.length;
+ if(previous!==d.past.map(x=>x.tag).join('')){
+  previous=d.past.map(x=>x.tag).join('');
+  $('history').innerHTML=d.past.map(x=>'<tr><td>'+names[x.case]+(x.manual?' · manual':'')+' · '+x.seed+'</td><td>'+x.mode+'</td><td>'+x.state+'</td><td>'+fmt(x.progress)+'</td><td>'+(x.metrics.total_completion_time_ms?fmt(+x.metrics.total_completion_time_ms)+' ms':'—')+'</td><td>'+x.moves.length+'</td><td>'+x.dup+'</td><td><button data-tag="'+x.tag+'">ZIP</button></td></tr>').join('')
+ }
+ log(s.events);draw(s);controls()
+}
+async function poll(){
+ if(closed)return;
+ if(!posting&&!reading){
+  reading=true;let saved=epoch;
+  try{let d=await request('state');if(saved===epoch&&!closed){if(!online)feedback();render(d)}}
+  catch(e){if(!closed&&saved===epoch){online=false;controls();feedback('Controller unavailable. '+e.message+' Check the terminal.')}}finally{reading=false}
+ }
+ if(!closed)timer=setTimeout(poll,busy?125:950)
+}
+controls();draw(null);log([]);poll()
+</script></body></html>

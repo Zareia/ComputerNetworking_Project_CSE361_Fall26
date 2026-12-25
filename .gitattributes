@@ -1,3 +1,6 @@
 # Keep shell scripts LF so they run on Linux
 *.sh text eol=lf
 *.pcap binary
+
+/results/plots/graphs/*.pdf binary
+/gui/Start[[:space:]]Live.command text eol=lf
