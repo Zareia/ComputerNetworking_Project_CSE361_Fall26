@@ -1,258 +1,253 @@
-# RJDAP Mini-RFC (Phase 2 draft)
+**Team 19, CSE361 Computer Networks, Fall 2026**
 
-Reliable Job Dispatch & Aggregation Protocol, version 1. CSE361 Fall 2026, Project 2.
+
+# RJDAP version 1
 
 ## 1. Introduction
 
-RJDAP carries small, stateless compute tasks from one server (the Command Hub) to a pool
-of workers over UDP and collects their results. UDP gives no delivery guarantee, so RJDAP
-adds its own registration, liveness detection (heartbeats), retransmission, task
-reassignment and duplicate suppression. Assumptions: at most 512 bytes of application
-payload per packet, at least 4 workers, at least 1,000 tasks, and a lossy or delayed
-network (up to 10% loss, 150 ms delay in our tests).
+The Reliable Job Dispatch & Aggregation Protocol (RJDAP) distributes independent addition tasks from one command hub to four workers over IPv4 UDP. A lost reply leaves the hub unsure whether a worker has already computed a sum. RJDAP identifies the task across attempts so a worker can reuse a result and the hub can count a reply once.
 
-What RJDAP guarantees is **exactly-once result acceptance**: the server counts each
-task's result once, however many copies arrive. It does **not** guarantee exactly-once
-*execution*. A task can be computed twice if it is reassigned from a worker that was
-declared dead but had already computed it (see §8).
+### Scope and assumptions
+
+Each run starts a fresh hub, a queue of 1,000 immutable tasks and four trusted workers with distinct IDs. The hub listens on port 5000 by default. Both sides keep state in memory. One datagram carries one message with at most 512 payload bytes after the 16-byte header. Experiments cover 10% loss and 150 ms server delay. Completion requires a surviving worker and eventual delivery within the run deadline.
 
 ## 2. Protocol Architecture
 
-Entities: one server (UDP port 5000) and N workers (ephemeral UDP ports). Workers are
-identified by `Worker_ID` (1–65535). The task in our tests is "sum a list of integers",
-with a configurable simulated compute time (`--compute-ms`, 5 ms by default).
+The hub owns the queue, assignment sets and a result map keyed by Task_ID. Each worker keeps a fragment buffer, a cache of computed sums and a map of replies awaiting acknowledgment. The hub fills up to two slots per live worker. Workers read tasks in a loop while a separate thread sends heartbeats.
 
-Server-side task state machine:
+### Task state machine
 
-```
-queued --dispatch--> assigned --first TASK_RESULT--> done
-   ^                    |
-   +-- owner timed out -+        (no result within RTO: re-send to the same owner)
-```
+| State | Event | Hub action and next state |
+| --- | --- | --- |
+| Queued | Live worker has space | Reserve a slot, increment the attempt and send all fragments. Enter Assigned. |
+| Assigned | Result timer expires | If the owner remains live, increment the attempt and resend. Stay Assigned. |
+| Assigned | Worker silent over 0.5 s | Release the owner and put unfinished work at the queue front. Enter Queued. |
+| Queued or Assigned | First parseable result for a known task | Store once, clear any current owner or queue entry, then acknowledge. Enter Done. |
+| Done | Another result for this ID | Increment the duplicate counter and acknowledge the sender again. Stay Done. |
 
-Worker state machine: `JOINING` (WORKER_JOIN every 0.5 s) → `WORKING` (heartbeats every
-100 ms; compute tasks; retransmit unacknowledged results) → `EXIT` (after SHUTDOWN, or
-5 s of server silence).
+### Design justification
+
+UDP supplies datagrams without duplicate protection [1]. CoAP detects duplicate messages using the sender endpoint and Message ID [2]. RJDAP instead tracks one logical task across worker changes. Two design choices support this workload.
+
+**Late completion after reassignment.** A reply can finish work even after its original worker times out. The hub clears the replacement’s slot on acceptance and acknowledges further copies without increasing the completion count.
+
+**Cached replies on fragment zero.** After computing a sum, a worker answers a repeated dispatch only on fragment zero. It echoes the new attempt number, skips the remaining fragments and avoids one reply per repeated fragment.
+
+_src/rjdap/server.py, lines 82–239 and worker.py, lines 167–263. See §9 for standards._
 
 ## 3. Message Formats
 
-Fixed 16-byte header, network byte order, `struct.pack("!BBIHHHI", ...)`:
+The sender packs seven unsigned integers in network byte order with Python struct format !BBIHHHI. Offsets start at zero. Bit 0 is the most significant bit of the first byte. The fields occupy 128 bits with no padding. The source constant PROTOCOL_ID is absent from the wire.
 
-| Offset | Field | Bits | Description |
-|---|---|---|---|
-| 0 | `Version` | 8 | protocol version, currently 1 |
-| 1 | `Msg_Type` | 8 | 0 WORKER_JOIN, 1 JOIN_ACK, 2 HEARTBEAT, 3 TASK_DISPATCH, 4 TASK_RESULT, 5 ACK_RESULT, 6 SHUTDOWN |
-| 2 | `Task_ID` | 32 | task identifier (0 when not task related) |
-| 6 | `Worker_ID` | 16 | worker identifier |
-| 8 | `Attempt_Num` | 16 | how many times the server has sent this task (1 = first send) |
-| 10 | `Payload_Length` | 16 | payload size in bytes, ≤ 512 |
-| 12 | `Payload_Checksum` | 32 | CRC32 (`zlib.crc32`) of the payload |
+| Field | Bytes | Bits | Width | Meaning and sizing |
+| --- | --- | --- | --- | --- |
+| Version | 0 | 0–7 | 8 | Value 1. One byte supports version checks. |
+| Msg_Type | 1 | 8–15 | 8 | Codes 0–6 leave room for extension. |
+| Task_ID | 2–5 | 16–47 | 32 | Queue identity across attempts. Zero denotes control. A wide ID avoids reuse in long runs. |
+| Worker_ID | 6–7 | 48–63 | 16 | IDs 1–65,535. Zero cannot register. |
+| Attempt_Num | 8–9 | 64–79 | 16 | Starts at 1 on dispatch and grows on each resend or change of owner. Control uses 0. |
+| Payload_Length | 10–11 | 80–95 | 16 | Number of following bytes, 0–512. The limit exceeds one unsigned byte. |
+| Payload_Checksum | 12–15 | 96–127 | 32 | CRC-32 of the payload only, including any fragment prefix. Uses zlib.crc32 [4]. |
 
-A receiver drops a packet that is shorter than the header, has the wrong version, an
-unknown type, a length mismatch, a length above 512, or a checksum mismatch.
+### Message codes and payloads
 
-Payloads: `TASK_DISPATCH` = 2-byte fragment prefix + task data (§5.5). The task data is
-ASCII integers separated by commas, e.g. `40,27`. `TASK_RESULT` = the result as ASCII
-decimal. `ACK_RESULT` echoes the `Task_ID` and `Attempt_Num` of the result it acknowledges.
-The other types have an empty payload.
+| Code and message | Direction | Body and identity |
+| --- | --- | --- |
+| 0 WORKER_JOIN | Worker to hub | Empty. Bind the worker ID to the observed endpoint. |
+| 1 JOIN_ACK | Hub to worker | Empty. Confirm registration. |
+| 2 HEARTBEAT | Worker to hub | Empty. Refresh liveness. |
+| 3 TASK_DISPATCH | Hub to worker | Fragment prefix and part of a UTF-8 list of comma-separated decimal integers. |
+| 4 TASK_RESULT | Worker to hub | UTF-8 decimal sum. Echo the task, worker and attempt. |
+| 5 ACK_RESULT | Hub to worker | Empty. Echo all three identifiers from the reply. |
+| 6 SHUTDOWN | Hub to worker | Empty. End the session. |
+
+### Fragmentation and validation
+
+Dispatch bytes 16 and 17 carry an unsigned zero-based index and total count (1–255). Each fragment carries up to 510 data bytes, or 130,050 bytes per task. A single fragment starts with 00 01. The receiver rejects a missing prefix, zero count or index at least equal to count. It joins chunks by ascending index before decoding.
+
+Reject short headers, unsupported versions, unknown types, lengths over 512, mismatched lengths and CRC errors. A full message occupies up to 528 bytes inside UDP.
+
+### Sample TASK_RESULT from capture record 63
+
+```text
+01 04 00 00 00 09 00 01 00 01 00 06 7c 9d ea 50  38 37 39 39 31 35
+```
+
+Task 9, worker 1, attempt 1. Six bytes encode 879915. The payload CRC is 0x7c9dea50.
+
+_src/rjdap/protocol.py, lines 1–120. Sample from results/severe_loss/run_1/capture.pcap._
 
 ## 4. Communication Procedures
 
-**Session start / registration**
-1. Worker → `WORKER_JOIN(worker_id)`. It repeats every 0.5 s, up to 10 times, until it
-   hears back.
-2. Server records `{address, last_seen, alive, tasks}` → `JOIN_ACK`. A repeated JOIN only
-   refreshes the address and `last_seen`.
-3. If the JOIN_ACK is lost but a `TASK_DISPATCH` arrives, the worker treats that as
-   registered. The dropped task is re-sent by the server's RTO.
-4. The server starts dispatching once `--min-workers` (4) workers are registered.
+### Registration
 
-**Normal task exchange** (each worker holds at most 2 tasks at a time)
-1. Server → `TASK_DISPATCH(task_id, worker_id, attempt=1)`, as one or more fragments.
-2. Worker reassembles the fragments, computes, and sends `TASK_RESULT(task_id, attempt)`.
-3. Server stores the result, frees the slot and sends `ACK_RESULT(task_id)`. The free slot
-   is refilled from the queue at once.
+**1. Open the session.** The hub queues seeded tasks. Each worker sends WORKER_JOIN from its UDP socket and waits 500 ms per try, up to ten tries. A repeated join refreshes the address and liveness while retaining the assignment set. The hub replies with JOIN_ACK.
 
-**Heartbeats.** A worker thread sends `HEARTBEAT` every 100 ms. The server does not reply.
-Any packet from a worker (heartbeat or result) updates its `last_seen`.
+**2. Start work.** Dispatch starts when four workers are live. A dispatch arriving before JOIN_ACK also ends registration. That packet is discarded during registration, so the hub may need to retry it. A registered worker sends HEARTBEAT every 100 ms.
 
-**Error recovery.**
-- *Lost dispatch or lost result:* no result within RTO → the server re-sends the task to
-  the same worker with `Attempt_Num + 1`.
-- *Worker already computed that task:* it re-sends its stored result instead of
-  computing again.
-- *Lost ACK:* the worker re-sends the result (§5.1). The server sees a duplicate, sends
-  the ACK again and does not count the result.
-- *Malformed packets:* dropped and counted (`malformed_packets`).
+### Normal exchange
 
-**Timeout and reassignment.** If a worker is silent for 0.5 s, the server marks it dead
-and puts its unfinished tasks at the *front* of the queue (`reassigned_task_count += 1`
-each). Alive workers then receive them with a higher `Attempt_Num`. If a "dead" worker
-speaks again, it is marked alive. A late result from it is still accepted if the task is
-not done yet.
+**3. Deliver a task.** The hub assigns a queued ID, records the send time and transmits all fragments for one attempt. The worker stores bytes by task and index. For consistent fragments, a repeated index replaces the same slot. An early tail waits for the missing piece.
 
-**Shutdown.** When every task has a result, the server sends `SHUTDOWN` to each worker
-3 times, 50 ms apart, writes its metrics and exits. A worker exits on `SHUTDOWN`, or
-after 5 s with no packet from the server (covers a lost SHUTDOWN or a dead server).
+**4. Compute and reply.** Once complete, the worker parses the numbers, waits the configured compute interval (5 ms by default), sums the list and caches the number. It sends TASK_RESULT and saves the packet in its pending map.
+
+**5. Acknowledge.** The hub checks the registered source endpoint, known task and first result’s integer syntax. It applies the state machine in §2 and replies with ACK_RESULT. The worker removes the pending entry by task ID. A later ACK for an absent entry increments its stale counter.
+
+### Recovery and shutdown
+
+A worker ignores packets from other server addresses. A live owner can receive a full redispatch after a lost fragment or result. A silent owner loses all unfinished tasks. If the hub receives a repeated result, its second ACK can stop a retry after the first ACK went missing.
+
+When the queue completes or the runtime limit expires, the hub sends three SHUTDOWN rounds 50 ms apart. Workers also exit after more than five seconds of server silence. Check completion metrics separately because a shutdown can follow a deadline.
 
 ## 5. Reliability & Performance Features
 
-**5.1 Result retransmission (worker).** Each sent result waits in `pending` until its
-ACK arrives. The retransmission timeout starts at 300 ms and doubles after each retry
-(300, 600, 1200, 2400, 4800 ms). After 5 retries the worker gives up on that result. The
-server is not stuck, because its own RTO re-sends the task. The retry limit bounds
-retransmission under 150 ms delayed ACKs. A late or duplicate ACK for a task that is no
-longer pending is ignored (`stale_acks_ignored`).
+The hub starts with a 500 ms retransmission timeout (RTO). It samples elapsed dispatch-to-result time R only for the current owner after a single send to that owner. R includes computation and waiting. One estimator serves all workers. The update uses seconds and computes deviation V from the previous smoothed time S [3].
 
-**5.2 Dispatch timeout (server), adaptive.** Each RTT sample is the time from the first
-dispatch to a task's owner until its result arrives (dispatch → compute → result). Karn's
-rule applies: there is no sample if the task was re-sent. As in TCP (RFC 6298):
-
-```
-srtt   = 7/8·srtt + 1/8·sample          (first sample: srtt = sample, rttvar = sample/2)
-rttvar = 3/4·rttvar + 1/4·|srtt − sample|
-RTO    = min(2.0 s, max(0.2 s, srtt + 4·rttvar))      (0.5 s before the first sample)
+```text
+First sample     S = R                   V = R / 2
+Later samples    V = 0.75 V + 0.25 abs(S - R)
+                 S = 0.875 S + 0.125 R
+After a sample   RTO = min(2.0, max(0.2, S + 4 V))
 ```
 
-The 200 ms floor is the example window from the project specification. On loopback the
-samples are about 5–15 ms. With the 150 ms dispatch delay they are about 157 ms (delay +
-compute), still below the floor. So in every run the RTO ended at 200 ms, and the delay
-test re-sent no task.
+For a first sample of 50 ms, the estimate is 150 ms and the floor raises it to 200 ms. The hub checks worker silence first. Its 500 ms threshold can expire before a long RTO. A matching packet refreshes liveness. A worker retries a pending reply after successive waits of 0.3, 0.6, 1.2, 2.4 and 4.8 s. A new dispatch can restart that budget. Both receive loops poll at 20 ms.
 
-**5.3 Failure detection.** Heartbeats every 100 ms with a 0.5 s worker timeout means five
-heartbeats in a row must be lost before a live worker is wrongly declared dead. At 10%
-independent loss that is 0.1⁵ = 10⁻⁵ per window. The task RTO (≥ 0.2 s) is shorter than
-the worker timeout, so a lost packet causes a cheap re-send, not a reassignment.
-
-**5.4 Duplicate suppression.** The server keeps `results[task_id]`. The first
-`TASK_RESULT` for a task is accepted (and checked against the expected sum,
-`wrong_results`). Any later copy, from a retransmission or from a second worker after a
-reassignment, increments `duplicate_results_dropped` and is re-ACKed, never counted. On
-the worker side, a `computed[task_id]` cache keeps a re-sent task from being executed
-twice *on the same worker*.
-
-**5.5 Fragmentation.** Task data can exceed one packet. `make_dispatch_packets()` splits
-it into 510-byte chunks. Each `TASK_DISPATCH` payload is `[frag_index (1 B), frag_count
-(1 B), chunk]`, so each payload is ≤ 512 bytes (up to 255 fragments per task). The
-worker buffers fragments by `Task_ID` and computes only when all `frag_count` pieces
-have arrived. A missing fragment means no result, so the server's RTO re-sends all
-fragments. In the tests, every 10th task holds 150 numbers (about 880 bytes), which
-makes 2 fragments.
-
-**5.6 Performance.** Each worker holds 2 tasks at once, so it never waits a full round
-trip between tasks (lower `worker_idle_time_ms`, which matters at 150 ms delay). The
-server polls its socket every 20 ms and checks timers in the same single-threaded loop,
-so there are no locks on server state.
+_server.py, lines 24–70, 130–161 and 242–350. worker.py, lines 26–32, 96–119 and 170–266._
 
 ## 6. Experimental Evaluation Plan
 
-Topology: server + 4 workers on one Linux host (WSL2 Ubuntu, kernel 6.18), talking over
-the loopback interface `lo`, 1,000 tasks, `--compute-ms 5`. Each scenario runs 5 times
-with seeds 1–5 (the seed fixes the task contents). We report min/median/max.
-`scripts/run_experiment.py <scenario>` starts everything, applies and removes netem,
-captures a pcap on runs 1–2 (`tcpdump -i lo udp port 5000`), checks the acceptance
-criteria and writes `results/<scenario>/`.
+Run five 1,000-task queues per profile with four workers, seeds 1–5 and 5 ms computation. Compare unimpaired loopback, worker 1 killed after 0.8 s, 10% netem loss and 150 ms outbound delay. Application drops form a separate control. Record server queue time, actual owner changes, duplicate receipts and mean idle time across reporting workers. Report each minimum, median and maximum. Save CSV logs and captures for runs 1 and 2.
 
-| Scenario | Impairment / action | Acceptance check (automated) |
-|---|---|---|
-| baseline | none | 1000/1000 done, 0 wrong results, workers executed exactly 1000 tasks, clean exit |
-| worker_crash | `SIGKILL` worker 1 0.8 s after start | worker timed out, `reassigned_task_count ≥ 1`, 1000/1000 done, workers 2–4 exit cleanly |
-| severe_loss | `tc qdisc add dev lo root netem loss 10%` | 1000/1000 done, `duplicate_results_dropped ≥ 1`, 0 wrong results, clean exit |
-| delayed_ack | delay 150 ms on packets *from* the server only (below) | 1000/1000 done, workers exit cleanly (bounded retries), 0 wrong results |
-| app_loss (extra) | 10% drop of outgoing packets inside the programs (`--drop-rate 0.1`) | same as severe_loss; runs without root |
+Use a disposable Linux VM and a fresh clone. The runner replaces numbered run folders. The suite command is sudo bash scripts/run_experiments.sh. These alternative Linux profiles use netem [5]. Clear the root rule between tests and after use. The delay filter selects UDP source port 5000. Verify the rules before accepting measurements.
 
-Delay on server outbound only (u32 filter on UDP source port 5000):
-
-```
-tc qdisc add dev lo root handle 1: prio
-tc qdisc add dev lo parent 1:3 handle 30: netem delay 150ms
-tc filter add dev lo parent 1:0 protocol ip u32 match ip protocol 17 0xff match ip sport 5000 0xffff flowid 1:3
-tc qdisc del dev lo root          # remove any impairment
+```text
+sudo tc qdisc add dev lo root netem loss 10%
+sudo tc qdisc del dev lo root
+sudo tc qdisc add dev lo root handle 1: prio
+sudo tc qdisc add dev lo parent 1:3 handle 30: netem delay 150ms
+sudo tc filter add dev lo parent 1:0 protocol ip u32 \
+  match ip protocol 17 0xff match ip sport 5000 0xffff flowid 1:3
+sudo tc qdisc del dev lo root
 ```
 
-Metrics: `total_completion_time_ms` (first dispatch → last result accepted, server
-clock), `reassigned_task_count`, `duplicate_results_dropped`, `worker_idle_time_ms`
-(worker lifetime after registration minus time spent computing). Supporting counters:
-`dispatch_retransmissions`, `result_retransmissions`, `duplicate_dispatches`,
-`results_given_up`. All raw values come from the CSVs the programs write.
-
-**Results (executed 2026-12-19 with `sudo ./scripts/run_experiments.sh`, 5 runs each,
-pcap for runs 1–2):**
-
-| Scenario | Status | Completion time ms (min / median / max) | Other (min / median / max) |
-|---|---|---|---|
-| baseline | PASS 5/5 | 1355 / 1378 / 1389 | 0 duplicates, 0 retransmissions, exactly 1000 executions; idle ≈ 81 ms/worker |
-| worker_crash | PASS 5/5 | 1631 / 1675 / 1751 | worker 1 timed out after ~0.50 s; 2 tasks reassigned per run |
-| severe_loss | PASS 5/5 | 7170 / 7389 / 7613 | duplicate results dropped 95 / 105 / 125; task re-sends 236 / 244 / 254; 0 wrong |
-| delayed_ack | PASS 5/5 | 19658 / 19671 / 19681 | 0 result retransmissions, 0 given up; idle ≈ 18.3 s/worker |
-| app_loss | PASS 5/5 | 6253 / 6945 / 7285 | duplicate results dropped 95 / 107 / 116 |
-
-How to read them: loss multiplies completion time by about 5. Roughly 1 in 5 exchanges
-(dispatch + result + ACK) loses a packet and waits for the 200–300 ms timers. Delay
-multiplies it by about 14. Each worker gets 2 tasks per ~157 ms round trip, and the
-worker's 300 ms result timeout is longer than the 150 ms ACK delay, so it waits instead
-of retransmitting. Under netem, `tcpdump` on `lo` records packets after the netem queue:
-dropped packets do not appear, and delayed packets show their delivery time.
+Windows users can run the same scripts in WSL2. On macOS, use a Linux VM for netem. Local relay tests demonstrate recovery separately.
 
 ## 7. Example Use Case Walkthrough
 
-**Normal task (real log, `results/baseline/run_1`, task 10, fragmented).** Times are
-milliseconds relative to the first packet (from `server_packets.csv` and
-`worker_2_packets.csv`). Task 10 is created by `make_tasks()` with 150 numbers.
-
-| t (ms) | Who | Packet | Notes |
-|---|---|---|---|
-| 0.000 | server → W2 | TASK_DISPATCH task 10, attempt 1, payload 512 B | fragment 0/2 |
-| 0.015 | server → W2 | TASK_DISPATCH task 10, attempt 1, payload 371 B | fragment 1/2 |
-| 4.932 / 4.954 | W2 reads both fragments | — | W2 was still computing its other task |
-| 10.207 | W2 → server | TASK_RESULT task 10, payload 7 B | 5 ms compute |
-| 10.302 | server | result received, matches expected sum, counted | |
-| 10.358 | server → W2 | ACK_RESULT task 10 | slot freed, next task sent |
-| 15.527 | W2 | ACK read, task 10 removed from `pending` | |
-
-**Recovery (real log, `results/app_loss/run_1`, task 4, lost ACK).**
-
-| t (ms) | Who | Packet |
-|---|---|---|
-| 0.000 | server → W1 | TASK_DISPATCH task 4, attempt 1 |
-| 11.231 | W1 → server | TASK_RESULT task 4 → accepted at 11.437 (counted once) |
-| 11.508 | server → W1 | ACK_RESULT task 4: **dropped** (emulated loss) |
-| 318.387 | W1 → server | TASK_RESULT task 4 (retransmission, 300 ms timer) |
-| 318.628 | server → W1 | ACK_RESULT task 4, logged "duplicate result, re-ACK"; `duplicate_results_dropped += 1` |
-| 318.799 | W1 | ACK received, task 4 removed from `pending`, no more retransmissions |
-
-**PCAP excerpt (real netem loss, `results/severe_loss/run_1/capture.pcap`, task 9),
-decoded with `analysis/decode_pcap.py --task 9`:**
-
-```
-1797692809.780637   5000 -> 42497  TASK_DISPATCH task=9 worker=1 attempt=1 len=95
-1797692809.791810  42497 -> 5000   TASK_RESULT   task=9 worker=1 attempt=1 len=6
-1797692810.097779  42497 -> 5000   TASK_RESULT   task=9 worker=1 attempt=1 len=6   <- retransmission
-1797692810.098120   5000 -> 42497  ACK_RESULT    task=9 worker=1 attempt=1 len=0
-```
-
-The server's packet log shows it sent the first `ACK_RESULT` at .792922. netem dropped it,
-so it is missing from the capture. 306 ms later the worker retransmitted. The server
-logged "duplicate result, re-ACK" and counted the result only once.
+In severe_loss/run_1, W1 joined at 1797692808.700950 Unix seconds. The hub sent JOIN_ACK at +16.436 ms, logged a heartbeat at +29.795 ms and dispatched task 9 at +1,079.690 ms. It first received 879915 at +1,091.535 ms and re-ACKed a repeat at +1,397.192 ms. W1 received SHUTDOWN at +8,464.216 ms.
 
 ## 8. Limitations & Future Work
 
-- Exactly-once *acceptance*, not *execution*: a task from a worker wrongly declared dead
-  may run twice. The second result is suppressed.
-- No authentication. Any host that knows a `Worker_ID` can impersonate a worker. Its
-  results are only checked against the expected sum in our test setup.
-- The server keeps all results in memory, and `Task_ID` is 32 bits. One server is a
-  single point of failure.
-- Fixed worker timeout (0.5 s). An adaptive timeout based on heartbeat jitter could
-  react faster.
-- Test limits: all tests are on loopback in one VM, and netem randomness is not seeded
-  (the task seed is). netem `loss` on `lo` hits every packet, including heartbeats and
-  JOINs.
-- The worker crash is triggered by time (0.8 s), so the exact crash point varies a little
-  between runs.
+The first integer wins even when wrong. A registered worker can reply without proving assignment. Fragments share a buffer across attempts. Require valid assignments, correct answers and consistent fragment totals before committing. Persist results across restarts and authenticate peers. Concurrent dispatch permits repeated computation after reassignment and out-of-order completions.
 
 ## 9. References
 
-- RFC 768, User Datagram Protocol.
-- RFC 6298, Computing TCP's Retransmission Timer (SRTT/RTTVAR/RTO, Karn's rule).
-- Linux `tc-netem(8)` manual; Python `socket`, `struct`, `zlib` documentation.
+[1] Postel, UDP, RFC 768. [2] Shelby et al., CoAP, RFC 7252 §4.5. [3] Paxson et al., Computing TCP’s Retransmission Timer, RFC 6298 §§2–3. [4] Python 3 Library Reference, socket, struct and zlib. [5] Linux tc-netem(8). [6] CSE361 Project Description, pp. 4–5 and 8–11.
+
+### Appendix excerpt. Task 9 at the hub
+
+```text
+Queued --> Assigned --> Done --duplicate / repeat ACK--> Done
+PCAP #63   1797692809.791810  W1 result     879915
+PCAP #254  1797692810.097779  W1 retry      879915
+PCAP #255  1797692810.098120  Hub ACK       attempt 1
+```
+
+The capture recorded the results 305.969 ms apart. The first ACK appears only in the hub send log.
+
+_results/severe_loss/run_1/ contains capture.pcap, server_packets.csv and worker_1_packets.csv._
+
+## Appendix A. Session and state diagrams
+
+### A.1. One worker’s view of the four-worker session
+
+```text
+Worker 1                      Command hub                  Workers 2-4
+   |                              |                              |
+   |------- WORKER_JOIN --------->|<-------- WORKER_JOIN --------|
+   |<-------- JOIN_ACK -----------|----------- JOIN_ACK -------->|
+   |-------- HEARTBEAT ---------->|<--------- HEARTBEAT ---------|
+   |                              |   Four workers registered    |
+   |<-- TASK_DISPATCH (T, a) -----|----- other tasks ----------->|
+   |     buffer and compute       |                              |
+   |----- TASK_RESULT (T, a) ---->|   store T once               |
+   |       X------ ACK_RESULT ----|   first ACK missing          |
+   |     result timer expires     |                              |
+   |----- TASK_RESULT (T, a) ---->|   T already present          |
+   |<------- ACK_RESULT ----------|   repeat ACK, no new count   |
+   |                              |   queue complete or deadline |
+   |<-------- SHUTDOWN -----------|---------- SHUTDOWN --------->|
+```
+
+T denotes a logical task and a denotes its dispatch attempt. A worker retry preserves both values. A hub redispatch increments a. Other workers can continue while one worker waits for an ACK.
+
+### A.2. Worker state per task
+
+```text
+Empty --first fragment--> Collecting --all indices--> Compute
+                             ^    |                      |
+                             +----+ repeated index       | cache sum
+                                                         v
+Cached <--ACK for T or retry budget expires-- Pending reply
+   |                                             ^      |
+   +--new fragment 0 / answer from cache---------+      |
+                                                 +------+
+                                           retry while pending
+```
+
+A cached sum outlives the pending packet. A repeated fragment zero can trigger a cached reply while the earlier transmission is still pending. Other indexes for an already computed task require no work. A shutdown or server silence ends the worker’s entire session.
+
+### A.3. Hub timeout and reassignment
+
+```text
+                   +---- live owner, RTO expires ----+
+                   |                                  |
+                   v                                  |
+Queued --------> Assigned ----------------------------+
+   ^                 |
+   +--silent owner---+
+Queued or Assigned --first integer result--> Done
+Done --repeat result / send ACK again------> Done
+```
+
+The retry edge is an Assigned-to-Assigned transition. Done absorbs repeated results and sends another ACK. A late result can also arrive while a replacement holds the task. Whichever validly parsed result arrives first releases that slot.
+
+_Implementation anchors: server.py, assign_free_workers, check_timeouts and handle_result. worker.py, main._
+
+## Appendix B. Recovery in a recorded session
+
+### B.1. One queue from join to shutdown
+
+Severe loss, run 1, seed 1. The first timestamp is the hub’s receipt of W1’s join. Elapsed times below use that common origin. W1 used UDP port 42497 and the hub used 5000 on 127.0.0.1. The final row uses the worker’s receive log.
+
+| Elapsed ms | Observer | Event |
+| --- | --- | --- |
+| 0.000 | Hub | Receives WORKER_JOIN from worker 1. |
+| 16.436 | Hub | Sends JOIN_ACK to worker 1. |
+| 29.795 | Hub | Receives a heartbeat from worker 1. |
+| 1,058.116 | Hub | Receives the fourth registration, worker 3. |
+| 1,073.207 | Hub | Sends task 1, the first dispatch of the queue. |
+| 1,079.690 | Hub | Sends task 9 to worker 1 on attempt 1. |
+| 1,091.535 | Hub | Receives the first result for task 9. |
+| 1,091.972 | Hub | Logs sending ACK_RESULT for task 9. |
+| 1,396.898 | Worker 1 | Logs a result retransmission for task 9. |
+| 1,397.071 | Hub | Receives the repeated result. |
+| 1,397.192 | Hub | Logs a duplicate and sends another ACK. |
+| 1,397.351 | Worker 1 | Receives ACK_RESULT and cancels the pending retry. |
+| 8,457.748 | Hub | Receives task 980, the last result, on attempt 3. |
+| 8,464.216 | Worker 1 | Receives the first shutdown round. |
+
+### B.2. Decoded capture excerpt for task 9
+
+These are one-based packet numbers from results/severe_loss/run_1/capture.pcap. Each message carries worker ID 1 and attempt 1. Times are Unix seconds at the capture point.
+
+| Packet | Timestamp | UDP ports | Type | Body bytes |
+| --- | --- | --- | --- | --- |
+| 44 | 1797692809.780637 | 5000 to 42497 | TASK_DISPATCH | 95 |
+| 63 | 1797692809.791810 | 42497 to 5000 | TASK_RESULT | 6 |
+| 254 | 1797692810.097779 | 42497 to 5000 | TASK_RESULT | 6 |
+| 255 | 1797692810.098120 | 5000 to 42497 | ACK_RESULT | 0 |
+
+The two result payloads both contain 879915. The hub logged the first ACK, but the capture has no corresponding record and the worker logged no receipt before retrying. This pattern is consistent with loss. The trace alone cannot locate the drop. The hub re-ACKed and counted one result. Its run totals were 1,000 completions, 125 duplicate receipts and zero wrong answers.
+
+_Cross-check server_packets.csv lines 2–45, 65–66 and 269–270, worker_1_packets.csv lines 20–21, 96–97 and final row, and server_metrics.csv in the same run._

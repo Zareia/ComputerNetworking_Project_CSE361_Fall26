@@ -4,3 +4,6 @@
 
 /results/plots/graphs/*.pdf binary
 /gui/Start[[:space:]]Live.command text eol=lf
+
+/docs/**/*.pdf binary
+/docs/**/*.pptx binary

@@ -2,13 +2,23 @@
 
 CSE361 Computer Networks, Fall 2026 — Project 2 (Distributed Fleet Defense)
 
-RJDAP is a UDP-based protocol that distributes stateless compute tasks from a central
-**Command Hub** (server) to a pool of **worker nodes** (clients), guaranteeing each task
-result is counted **exactly once** even when packets are lost or delayed.
+The Command Hub distributes stateless sums over UDP to four workers. It accepts
+one reply per task ID during a run and acknowledges repeated replies without
+increasing the completion count. The stored baseline uses concurrent dispatch.
+The [technical report](docs/report/technical_report.md) explains the observed
+result order and the limits of this guarantee.
 
-> **Status:** Phase 2. Heartbeats, a 1,000-task queue, timeout-based reassignment,
-> result retransmission, duplicate suppression and fragmentation are implemented.
-> All four required scenarios pass 5/5 runs, with pcaps (see [Test status](#test-status)).
+## Phase 3 documents
+
+| Document | Contents | Files |
+|---|---|---|
+| Final Mini-RFC | Six pages with nine sections, state diagrams and a decoded packet trace | [PDF](docs/rfc/RJDAP-Mini-RFC.pdf) or [Markdown](docs/rfc/mini_rfc.md) |
+| Technical report | Eight pages covering 25 runs and six plots | [PDF](docs/report/RJDAP-Technical-Report.pdf) or [Markdown](docs/report/technical_report.md) |
+| Presentation | Ten slides with speaker notes in the PowerPoint edition | [PowerPoint](docs/slides/RJDAP-Presentation.pptx) or [PDF](docs/slides/RJDAP-Presentation.pdf) |
+
+The [four-page core specification](docs/rfc/RJDAP-Core.pdf) follows the Project 2
+limit on assignment page 5. The six-page Phase 3 edition follows page 9 and adds
+two appendices to the same core.
 
 ## Live GUI and report figures
 
